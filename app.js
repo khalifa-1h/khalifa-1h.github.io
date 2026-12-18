@@ -1270,4 +1270,11 @@
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay();
+
+  /* تطبيق قابل للتثبيت ويعمل بدون إنترنت (فقط على الموقع المنشور أو localhost) */
+  if ('serviceWorker' in navigator && /^https:\/\/khalifa-1h\.github\.io$|^http:\/\/localhost(:\d+)?$/.test(location.origin)) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  addEventListener('offline', () => toast('أنت غير متصل بالإنترنت. يمكنك تصفّح التجارب وتذاكرك المحفوظة', 'wifi-slash'));
+  addEventListener('online', () => toast('عاد الاتصال بالإنترنت', 'wifi-high'));
 }

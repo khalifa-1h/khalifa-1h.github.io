@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://khalifa-1h.github.io/sitemap.xml
