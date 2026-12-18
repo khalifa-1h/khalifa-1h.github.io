@@ -695,6 +695,9 @@ textarea:focus, .inp:focus { box-shadow: inset 0 0 0 2px var(--sea); }
 .auth-note { margin-top: auto; }
 .g-slot { grid-column: 1 / -1; min-height: 44px; display: flex; justify-content: center; align-items: center; }
 .g-slot ~ .btn { grid-column: 1 / -1; }
+.btn-apple { background: #000; color: #fff; border-radius: 99px; min-height: 44px; justify-content: center; font-weight: 600; }
+.btn-apple:hover { background: #222; }
+.btn-apple:disabled { opacity: .6; }
 .g-slot > div { width: 100%; display: flex; justify-content: center; }
 .g-load { color: var(--ink-3); font-size: .85rem; display: inline-flex; gap: 6px; align-items: center; }
 .g-err { margin: 0; color: var(--bad); font-size: .82rem; text-align: center; }

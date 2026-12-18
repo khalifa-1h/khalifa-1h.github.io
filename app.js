@@ -690,6 +690,44 @@
       google.accounts.id.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: v.mode === 'login' ? 'signin_with' : 'signup_with', logo_alignment: 'center', locale: 'ar', width: Math.max(200, Math.min(400, slot.clientWidth || 320)) });
     }).catch(() => { if (slot.isConnected) slot.innerHTML = `<p class="g-err">${ic('warning-circle')} تعذّر تحميل تسجيل الدخول بـ Google. تحقق من الاتصال وحاول لاحقاً.</p>`; });
   }
+  /* تسجيل الدخول بحساب Apple (Sign in with Apple JS) */
+  const AID = (CFG.appleServiceId || '').trim() && (!CFG.appleOrigins || CFG.appleOrigins.includes(location.origin)) ? CFG.appleServiceId.trim() : '';
+  let appleReady = null, appleInit = false;
+  const loadApple = () => appleReady ||= new Promise((ok, no) => {
+    if (window.AppleID?.auth) return ok();
+    const sc = document.createElement('script');
+    sc.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/ar_SA/appleid.auth.js'; sc.async = true;
+    sc.onload = () => (window.AppleID?.auth ? ok() : no(new Error('apple')));
+    sc.onerror = () => { appleReady = null; no(new Error('apple')); };
+    document.head.appendChild(sc);
+  });
+  async function startApple(btn) {
+    btn.disabled = true;
+    try {
+      await loadApple();
+      if (!appleInit) { AppleID.auth.init({ clientId: AID, scope: 'name email', redirectURI: CFG.appleRedirectURI || location.origin + '/', state: newSalt(), nonce: newSalt(), usePopup: true }); appleInit = true; }
+      const r = await AppleID.auth.signIn();
+      onApple(r);
+    } catch (e) {
+      const err = e && (e.error || e.message);
+      if (err !== 'popup_closed_by_user' && err !== 'user_cancelled_authorize') toast('تعذّر تسجيل الدخول بـ Apple، حاول مرة أخرى', 'warning-circle');
+    } finally { if (btn.isConnected) btn.disabled = false; }
+  }
+  function onApple(r) {
+    let p;
+    try { p = jwtPayload(r.authorization.id_token); } catch { return toast('تعذّر قراءة بيانات Apple، حاول مرة أخرى', 'warning-circle'); }
+    /* فحوصات أساسية؛ التحقق الكامل من التوقيع يحتاج خادماً */
+    if (p.iss !== 'https://appleid.apple.com' || p.aud !== AID || !p.sub || (p.exp || 0) * 1000 < Date.now()) return toast('رُفض تسجيل الدخول بـ Apple', 'warning-circle');
+    const email = (p.email || '').toLowerCase(), verified = p.email_verified === true || p.email_verified === 'true';
+    /* Apple ترسل الاسم في أول دخول فقط */
+    const nm = r.user?.name ? [r.user.name.firstName, r.user.name.lastName].filter(Boolean).join(' ') : '';
+    let u = state.users.find(x => x.apple === p.sub), isNew = false;
+    if (!u && email && verified && !/privaterelay\.appleid\.com$/.test(email)) { u = state.users.find(x => x.email === email); if (u) u.apple = p.sub; }
+    if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: nm || (email && !/privaterelay/.test(email) ? email.split('@')[0] : 'مستكشف'), phone: '', email: verified ? email : '', apple: p.sub, created: today() }; state.users.push(u); isNew = true; }
+    else if (nm && (!u.name || u.name === 'مستكشف')) u.name = nm;
+    signedIn(u, isNew, authView() || {});
+  }
+
   function onGoogle(resp) {
     let p;
     try { p = jwtPayload(resp.credential); } catch { return toast('تعذّر قراءة بيانات Google، حاول مرة أخرى', 'warning-circle'); }
@@ -736,7 +774,7 @@
           <button class="btn btn-sun btn-lg btn-block" type="submit">${wm('compass')}${phone ? `${ic('chat-circle-dots')} أرسل رمز التحقق` : login ? `${ic('sign-in')} تسجيل الدخول` : `${ic('user-plus')} إنشاء الحساب`}</button>
         </form>
         <div class="or"><span>أو تابع باستخدام</span></div>
-        <div class="social">${GCID ? `<div id="gBtn" class="g-slot"><span class="g-load">${ic('google-logo')} جارٍ تحميل Google…</span></div>` : `<button class="btn btn-outline" disabled>${ic('google-logo')} Google <small>قريباً</small></button>`}<button class="btn btn-outline" disabled>${ic('apple-logo', 'ph-fill')} Apple <small>قريباً</small></button></div>`;
+        <div class="social">${GCID ? `<div id="gBtn" class="g-slot"><span class="g-load">${ic('google-logo')} جارٍ تحميل Google…</span></div>` : `<button class="btn btn-outline" disabled>${ic('google-logo')} Google <small>قريباً</small></button>`}${AID ? `<button type="button" class="btn btn-apple" data-apple-signin>${ic('apple-logo', 'ph-fill')} ${v.mode === 'login' ? 'تسجيل الدخول باستخدام Apple' : 'التسجيل باستخدام Apple'}</button>` : `<button class="btn btn-outline" disabled>${ic('apple-logo', 'ph-fill')} Apple <small>قريباً</small></button>`}</div>`;
     }
     $('#sheetCard').innerHTML = `${top(login ? 'تسجيل الدخول' : 'إنشاء حساب')}
       <div class="auth">
@@ -821,7 +859,7 @@
       <div class="profile">
         <div class="pf-cover">${LOGO('wmk')}
           <div class="pf-av">${avatarHtml(u)}<span>${li + 1}</span></div>
-          <div><h2>${esc(u.name)}</h2>${u.google ? `<span class="pf-g">${ic('google-logo')} مرتبط بحساب Google</span>` : ''}<p dir="ltr">${u.phone ? '+968 ' + esc(u.phone) : esc(u.email)}</p><span class="pf-lvl">${ic('medal', 'ph-fill')} ${LEVELS[li].name}${PERKS[li] ? ` · خصم ${Math.round(PERKS[li] * 100)}%` : ''}</span></div>
+          <div><h2>${esc(u.name)}</h2>${u.google ? `<span class="pf-g">${ic('google-logo')} مرتبط بحساب Google</span>` : ''}${u.apple ? `<span class="pf-g">${ic('apple-logo', 'ph-fill')} مرتبط بحساب Apple</span>` : ''}<p dir="ltr">${u.phone ? '+968 ' + esc(u.phone) : esc(u.email)}</p><span class="pf-lvl">${ic('medal', 'ph-fill')} ${LEVELS[li].name}${PERKS[li] ? ` · خصم ${Math.round(PERKS[li] * 100)}%` : ''}</span></div>
         </div>
         <div class="pf-stats"><div><b>${p.toLocaleString(LOC)}</b><span>نقطة</span></div><div><b>${up}</b><span>رحلة قادمة</span></div><div><b>${state.bookings.length}</b><span>كل الحجوزات</span></div><div><b>${state.favs.length}</b><span>في المفضلة</span></div></div>
         ${editing ? `<form class="panel" id="profileForm" novalidate><h3>${ic('pencil-simple', 'ph-duotone')} تعديل بياناتي</h3>
@@ -1029,6 +1067,8 @@
       /* الحساب */
       if (t.closest('[data-account]')) { ev.preventDefault(); openAccount(); return; }
       if (t.closest('[data-account-login]')) { openAuth('login', 'checkout'); return; }
+      const ap = t.closest('[data-apple-signin]');
+      if (ap) { startApple(ap); return; }
       const amode = t.closest('[data-auth-mode]');
       if (amode) { const v = authView(); v.mode = amode.dataset.authMode; v.err = {}; v.step = 'form'; renderAuth(v); return; }
       const amt = t.closest('[data-auth-method]');
