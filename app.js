@@ -584,7 +584,7 @@
       ...it, id: Math.random().toString(36).slice(2, 8).toUpperCase(), total: itemBase(it) * ratio,
       at: Date.now(), pay: ck.pay, name: ck.t.name, code: ck.code || undefined,
     }));
-    state.bookings.push(...list); save();
+    state.bookings.push(...list); save(); cloudBook(list);
     const gained = Math.round(list.reduce((s, b) => s + b.total, 0) * PTS);
     ck = null;
     showDone(list, gained, before, lvlBefore);
@@ -593,7 +593,7 @@
   const ticketHTML = b => {
     const e = byId(b.expId);
     const t = tiersOf(e).find(x => x.id === b.tier) || tiersOf(e)[0];
-    return `<div class="ticket"><div class="t-main"><div class="t-head">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><br><small>${t.name} · ${e.region}</small></div></div>
+    return `<div class="ticket"><div class="t-main"><div class="t-head">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><br><small>${t.name} · ${e.region}</small>${statusChip(b)}</div></div>
       <div class="t-grid"><div><small>التاريخ</small><b>${nice(b.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div><div><small>الموعد</small><b dir="ltr">${b.time}</b></div>
       <div><small>المشاركون</small><b>${b.adults}${b.kids ? ` + ${b.kids} طفل` : ''}</b></div><div><small>المبلغ</small><b>${omr(b.total)}</b></div>
       <div style="grid-column:1/-1"><small>نقطة التجمع</small>${esc(e.meet)}</div></div></div>
@@ -738,8 +738,21 @@
     if (CLOUD) {
       /* Firebase يتحقق من توقيع رمز Google على الخادم */
       const av = authView() || {};
-      loadFB().then(a => a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(resp.credential)))
-        .then(c => cloudSignIn(c.user, { name: p.name || p.given_name, picture: p.picture, google: true }, av))
+      (async () => {
+        const a = await loadFB(); await authReady();
+        const cred = firebase.auth.GoogleAuthProvider.credential(resp.credential), anon = a.currentUser?.isAnonymous ? a.currentUser : null;
+        let c;
+        if (anon) {
+          try { c = await anon.linkWithCredential(cred); }
+          catch (e) {
+            if (e?.code !== 'auth/credential-already-in-use') throw e;
+            const again = firebase.auth.GoogleAuthProvider.credentialFromError?.(e) || cred;
+            await adoptGuest(a2 => a2.signInWithCredential(again).then(x => x.user));
+            c = await a.signInWithCredential(again);
+          }
+        } else c = await a.signInWithCredential(cred);
+        return cloudSignIn(c.user, { name: p.name || p.given_name, picture: p.picture, google: true }, av);
+      })()
         .catch(e => { console.warn('google→firebase', e?.code); toast(e?.code === 'auth/network-request-failed' ? 'تعذّر الاتصال بالإنترنت' : 'تعذّر تسجيل الدخول بـ Google، حاول مرة أخرى', 'warning-circle'); });
       return;
     }
@@ -935,13 +948,14 @@
       state.bonus = Math.max(d.bonus || 0, state.bonus || 0);
       if (d.traveler?.name) state.traveler = { ...state.traveler, ...d.traveler };
     }
+    delete state.anonUid;
     signedIn(u, !snap.exists, v); // يحفظ ويرفع إلى السحابة
-    cloudWatch(fu.uid);
+    cloudWatch(fu.uid); watchBookings(fu.uid); retryBookings();
   }
 
   /* تسجيل الخروج من حساب سحابي: بياناته تبقى في حسابه وتُمسح من هذا الجهاز */
   function cloudSignOut() {
-    cloudUnsub?.(); cloudUnsub = null; clearTimeout(cloudT); cloudDirty = false;
+    cloudUnsub?.(); cloudUnsub = null; clearTimeout(cloudT); cloudDirty = false; stopBookingsWatch(); delete state.anonUid;
     const id = state.session;
     state.users = state.users.filter(x => x.id !== id);
     state.bookings = []; state.favs = []; state.bonus = 0; state.traveler = {};
@@ -968,14 +982,103 @@
     }
   }
 
+  /* ---------- الحجوزات المشتركة مع مزوّد الخدمة: bookings/{id} ----------
+     كل حجز يُرسل إلى قائمة مشتركة يراها المزوّد من لوحة التحكم (provider.html)،
+     ويرى المسافر حالة حجزه (مؤكد، تم الحضور، ألغاه المزوّد…) فور تغييرها */
+  const STATUS = {
+    confirmed: ['مؤكد', 'check-circle', 'ok'], checked_in: ['تم الحضور', 'user-check', 'ok'], completed: ['مكتمل', 'flag-checkered', 'ok'],
+    no_show: ['لم يحضر', 'user-minus', 'warn'], cancelled_provider: ['ألغاه المزوّد', 'x-circle', 'bad'], cancelled_user: ['ألغيته', 'x-circle', 'bad']
+  };
+  const statusChip = b => { const s = STATUS[b.status]; return s && b.status !== 'confirmed' ? `<span class="bk-st ${s[2]}">${ic(s[1], 'ph-fill')} ${s[0]}</span>` : ''; };
+  const authReady = () => new Promise(r => { const off = firebase.auth().onAuthStateChanged(u => { off(); r(u); }); });
+  let bkUnsub = null, bkUid = null;
+  /* مستخدم Firebase صاحب الحجز: الحساب المسجّل، أو زائر مجهول الهوية إن لم يسجّل الدخول */
+  async function bookingUser() {
+    const auth = await loadFB(); await loadFS(); await authReady();
+    if (auth.currentUser) return auth.currentUser;
+    return (await auth.signInAnonymously()).user;
+  }
+  function bookingDoc(b, uid) {
+    const e = byId(b.expId) || {}, t = e.id ? (tiersOf(e).find(x => x.id === b.tier) || {}) : {}, tr = state.traveler || {};
+    return {
+      ...plain({
+        id: b.id, uid, expId: b.expId, expTitle: e.title || '', region: e.region || '', cat: e.cat || '', date: b.date, time: b.time,
+        adults: b.adults, kids: b.kids, tier: b.tier, tierName: t.name || '', addons: b.addons || [], total: Math.round((b.total || 0) * 1000) / 1000,
+        pay: b.pay || '', code: b.code || '', route: b.route || '',
+        traveler: { name: tr.name || b.name || '', phone: tr.phone || '', email: tr.email || '', notes: tr.notes || '' },
+        status: 'confirmed', providerNote: '', cancelReason: ''
+      }),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+  }
+  /* يُرسل الحجوزات الجديدة؛ إن فشل (بدون إنترنت) تبقى «بانتظار الإرسال» ونعيد المحاولة لاحقاً */
+  async function cloudBook(list) {
+    if (!CLOUD || !list.length) return;
+    list.forEach(b => { if (b.sync !== 'ok') b.sync = 'pending'; });
+    try {
+      const u = await bookingUser();
+      const db = firebase.firestore(), batch = db.batch();
+      list.forEach(b => batch.set(db.collection('bookings').doc(b.id), bookingDoc(b, u.uid)));
+      await batch.commit();
+      list.forEach(b => { b.sync = 'ok'; b.status ||= 'confirmed'; });
+      if (u.isAnonymous) state.anonUid = u.uid;
+      save(); watchBookings(u.uid);
+    } catch (e) { console.warn('booking sync', e?.code); save(); }
+  }
+  const retryBookings = () => cloudBook(state.bookings.filter(b => b.sync === 'pending'));
+  addEventListener('online', retryBookings);
+
+  /* متابعة حالة حجوزاتي كما يغيّرها المزوّد */
+  function watchBookings(uid) {
+    if (bkUid === uid) return;
+    bkUnsub?.(); bkUid = uid;
+    let first = true;
+    bkUnsub = firebase.firestore().collection('bookings').where('uid', '==', uid).onSnapshot(qs => {
+      let changed = false;
+      qs.forEach(d => {
+        const x = d.data(), b = state.bookings.find(y => y.id === x.id); if (!b) return;
+        if (b.status === x.status && (b.providerNote || '') === (x.providerNote || '') && (b.cancelReason || '') === (x.cancelReason || '')) return;
+        const was = b.status;
+        Object.assign(b, { status: x.status, providerNote: x.providerNote || '', cancelReason: x.cancelReason || '', sync: 'ok' }); changed = true;
+        if (!first && was !== x.status) {
+          const t = byId(b.expId)?.title || 'حجزك';
+          if (x.status === 'cancelled_provider') toast(`ألغى المزوّد حجز «${t}»${x.cancelReason ? ': ' + x.cancelReason : ''}`, 'x-circle');
+          else if (x.status === 'checked_in') toast(`تم تسجيل حضورك في «${t}». استمتع!`, 'user-check');
+        }
+      });
+      first = false;
+      if (changed) { save(); refresh(); if (views.at(-1)?.t === 'drawer' && $('#drawer').classList.contains('open') && $('#drawerTitle').textContent === 'حجوزاتي') renderDrawer('bookings'); }
+    }, e => console.warn('bookings watch', e?.code));
+  }
+  function stopBookingsWatch() { bkUnsub?.(); bkUnsub = null; bkUid = null; }
+
+  /* زائر حجز بدون حساب ثم سجّل الدخول إلى حساب موجود: ننقل حجوزاته إلى هذا الحساب */
+  async function adoptGuest(signInOther) {
+    const auth = await loadFB(); await authReady();
+    const anon = auth.currentUser;
+    if (!anon || !anon.isAnonymous) return;
+    await loadFS();
+    const app2 = firebase.initializeApp(FBCFG, 'adopt' + Date.now());
+    try {
+      const target = await signInOther(app2.auth()); // أخطاء كلمة المرور تظهر للمستخدم كالمعتاد
+      try {
+        const qs = await firebase.firestore().collection('bookings').where('uid', '==', anon.uid).get();
+        if (!qs.empty) { const bt = firebase.firestore().batch(); qs.forEach(d => bt.update(d.ref, { uid: target.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })); await bt.commit(); }
+      } catch (e) { console.warn('adopt guest bookings', e?.code); }
+    } finally { app2.delete().catch(() => {}); }
+  }
+
   /* عند فتح الصفحة: نتأكد أن جلسة Firebase ما زالت صالحة ونبدأ المتابعة */
   function cloudResume() {
-    if (!CLOUD || !cloudMe()) return;
+    if (!CLOUD) return;
+    const guest = !cloudMe() && state.anonUid;
+    if (!cloudMe() && !guest && !state.bookings.some(b => b.sync === 'pending')) return;
     loadFS().then(() => {
       const off = firebase.auth().onAuthStateChanged(fu => {
         off();
-        const u = cloudMe(); if (!u) return;
-        if (fu && fu.uid === u.uid) { cloudWatch(fu.uid); if (cloudDirty) cloudSave(); }
+        if (!cloudMe()) { if (fu && fu.uid === state.anonUid) watchBookings(fu.uid); retryBookings(); return; }
+        const u = cloudMe();
+        if (fu && fu.uid === u.uid) { cloudWatch(fu.uid); watchBookings(fu.uid); retryBookings(); if (cloudDirty) cloudSave(); }
         else { cloudSignOut(); state.session = null; save(); refresh(); toast('انتهت جلستك، سجّل الدخول مرة أخرى', 'sign-in'); }
       });
     }).catch(() => {}); // بدون إنترنت: نبقى على النسخة المحفوظة في الجهاز
@@ -1007,8 +1110,16 @@
       const btn = $('#authForm [type=submit]'); if (btn) { btn.disabled = true; btn.lastChild.textContent = login ? ' جارٍ تسجيل الدخول…' : ' جارٍ إنشاء الحساب…'; }
       try {
         const auth = await loadFB();
-        if (login) { const c = await auth.signInWithEmailAndPassword(f.email, f.pass); await cloudSignIn(c.user, {}, v); }
-        else { const c = await auth.createUserWithEmailAndPassword(f.email, f.pass); await c.user.updateProfile({ displayName: f.name }).catch(() => {}); await cloudSignIn(c.user, { name: f.name }, v); }
+        await authReady();
+        const anon = auth.currentUser?.isAnonymous ? auth.currentUser : null;
+        if (login) {
+          if (anon) await adoptGuest(a2 => a2.signInWithEmailAndPassword(f.email, f.pass).then(c => c.user));
+          const c = await auth.signInWithEmailAndPassword(f.email, f.pass); await cloudSignIn(c.user, {}, v);
+        } else {
+          /* زائر حجز سابقاً: نحوّل هويته المجهولة إلى حساب، فتبقى حجوزاته معه */
+          const c = anon ? await anon.linkWithCredential(firebase.auth.EmailAuthProvider.credential(f.email, f.pass)) : await auth.createUserWithEmailAndPassword(f.email, f.pass);
+          await c.user.updateProfile({ displayName: f.name }).catch(() => {}); await cloudSignIn(c.user, { name: f.name }, v);
+        }
       } catch (e) { const [k, m] = authErr(e); E[k] = m; if (k === 'form') f.pass = ''; renderAuth(v); }
       return;
     }
@@ -1121,8 +1232,8 @@
       body.innerHTML = `<div class="seg" style="width:100%;margin-bottom:14px"><button style="flex:1;justify-content:center" class="${dTab === 'up' ? 'on' : ''}" data-dtab="up">القادمة (${all.filter(b => b.date >= t).length})</button><button style="flex:1;justify-content:center" class="${dTab === 'past' ? 'on' : ''}" data-dtab="past">السابقة (${all.filter(b => b.date < t).length})</button></div>` +
         (list.length ? list.map(b => { const e = byId(b.expId); if (!e) return ''; return `<div class="bk">${img(e.img, e.fb, e.title)}<div>
           <b>${esc(e.title)}</b><small>${nice(b.date)} · <span dir="ltr">${b.time}</span></small>
-          <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>
-          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
+          <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>${statusChip(b)}${b.providerNote ? `<small class="bk-note">${ic('chat-text')} ${esc(b.providerNote)}</small>` : ''}
+          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${/^cancelled|no_show/.test(b.status || '') ? '' : dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
         </div></div>`; }).join('') : `<div class="empty-d">${ic(dTab === 'up' ? 'compass' : 'clock-counter-clockwise', 'ph-duotone')}<h3>${dTab === 'up' ? 'لا توجد رحلات قادمة' : 'لا توجد رحلات سابقة'}</h3><p>مغامرتك القادمة في عُمان بانتظارك.</p><a href="#experiences" class="btn btn-sun" data-close>${ic('compass')} استكشف التجارب</a></div>`);
       if (all.length) foot.innerHTML = `<span>إجمالي الحجوزات</span><span>${omr(all.reduce((s, b) => s + b.total, 0))}</span>`;
     } else if (mode === 'favs') {
@@ -1411,6 +1522,8 @@
       const cancel = t.closest('[data-cancel]');
       if (cancel) {
         if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} اضغط للتأكيد`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} إلغاء`; } }, 3000); return; }
+        const cb = state.bookings.find(b => b.id === cancel.dataset.cancel);
+        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) firebase.firestore().collection('bookings').doc(cb.id).update({ status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(e => console.warn('cancel sync', e?.code));
         state.bookings = state.bookings.filter(b => b.id !== cancel.dataset.cancel); save();
         refresh(); renderDrawer('bookings'); toast('أُلغي الحجز. لن يُخصم أي مبلغ'); return;
       }
