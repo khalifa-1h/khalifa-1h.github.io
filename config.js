@@ -17,6 +17,6 @@ window.EXPLORE_OM_CONFIG = {
   appleServiceId: '',
   appleRedirectURI: 'https://khalifa-1h.github.io/',
   appleOrigins: ['https://khalifa-1h.github.io'],
-  firebase: { apiKey: '', authDomain: '', projectId: '', appId: '' },
+  firebase: { apiKey: 'AIzaSyCsuwjsrSGLgvLAtSgoK9AxQf_WaKP3W90', authDomain: 'explore-om.firebaseapp.com', projectId: 'explore-om', appId: '1:34482299087:web:6648a1c214d4678aabd7ba' },
   smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173']
 };
