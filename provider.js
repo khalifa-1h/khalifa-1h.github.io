@@ -109,6 +109,7 @@
         <a class="brand" href="./" title="الموقع">${LOGO}<span><b>لوحة المزوّد</b><small>${esc(prov.name || 'استكشف عُمان')}</small></span></a>
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
+          <div class="bell-wrap"><button class="btn ghost sm bell" data-bell aria-haspopup="true" aria-expanded="false" title="التنبيهات">${ic('bell', 'ph-fill')}<b class="bell-n" id="bellN" hidden></b></button><div class="bell-pop" id="bellPop" hidden></div></div>
           <button class="btn ghost sm" data-export>${ic('file-csv')} <span>تصدير</span></button>
           <button class="btn ghost sm" data-signout title="${esc(user.email || '')}">${ic('sign-out')} <span>خروج</span></button>
         </div>
@@ -195,7 +196,7 @@
     $('#list').innerHTML = Object.entries(groups).map(([d, bs]) => `
       <h3 class="day"><span>${d === today() ? 'اليوم · ' : ''}${nice(d)}</span><small>${bs.length} حجز · ${bs.filter(b => ACTIVE.includes(b.status)).reduce((s, b) => s + guests(b), 0)} ضيف</small></h3>
       <div class="rows">${bs.map(b => { const e = byId(b.expId); return `
-        <button class="bk ${sel === b.id ? 'sel' : ''}" data-open="${b.id}">
+        <button class="bk ${sel === b.id ? 'sel' : ''} ${N.items.some(x => x.id === b.id) ? 'unread' : ''}" data-open="${b.id}">
           <span class="tm" dir="ltr">${esc(b.time)}</span>
           ${e ? `<img src="assets/img/${e.img}.jpg" alt="" loading="lazy">` : `<span class="noimg">${ic('compass')}</span>`}
           <span class="who"><b>${esc(b.traveler?.name || 'بدون اسم')}</b><small>${esc(b.expTitle || e?.title || b.expId)}${b.tierName ? ' · ' + esc(b.tierName) : ''}</small></span>
@@ -207,7 +208,7 @@
   }
 
   /* ---------- تفاصيل الحجز والإجراءات ---------- */
-  function openDrawer(id) { sel = id; paintDrawer(); $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('on'); paintList(); }
+  function openDrawer(id) { markRead(id); sel = id; paintDrawer(); $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('on'); paintList(); }
   function closeDrawer() { sel = null; $('#drawer')?.classList.remove('open'); $('#drawer')?.setAttribute('aria-hidden', 'true'); $('#scrim')?.classList.remove('on'); paintList(); }
 
   function paintDrawer() {
@@ -305,19 +306,120 @@
     toast(`صُدّر ${rows.length} حجز`, 'file-csv');
   }
 
+  /* =========================================================
+     التنبيهات: إشعار الجهاز + صوت + عدّاد على التبويب وأيقونة التطبيق
+     تعمل ما دامت اللوحة مفتوحة، ولو كانت في الخلفية أو مصغّرة
+     ========================================================= */
+  const NKEY = 'exploreom.provider.v1';
+  const N = (() => { const d = { sound: true, items: [], lastSeen: Date.now() }; try { return { ...d, ...JSON.parse(localStorage.getItem(NKEY) || '{}') }; } catch { return d; } })();
+  const saveN = () => { N.items = N.items.slice(0, 50); try { localStorage.setItem(NKEY, JSON.stringify(N)); } catch {} };
+  const BASE_TITLE = document.title.replace(/^\(\d+\+?\)\s*/, '');
+  const canNotify = 'Notification' in window;
+  let pendingOpen = (location.hash.match(/^#b=([A-Z0-9]{6})$/) || [])[1] || null, swReg = null;
+
+  if ('serviceWorker' in navigator && ALLOWED) {
+    navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data?.type !== 'open-booking') return;
+      if (all.some(b => b.id === e.data.id)) openDrawer(e.data.id); else pendingOpen = e.data.id;
+    });
+  }
+
+  /* نغمة قصيرة بدون ملفات صوتية؛ المتصفح لا يسمح بالصوت قبل أول نقرة على الصفحة */
+  let actx = null;
+  const unlockAudio = () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} };
+  addEventListener('pointerdown', unlockAudio);
+  function chime(kind = 'new') {
+    if (!N.sound || !actx || actx.state !== 'running') return;
+    (kind === 'new' ? [784, 1047, 1319] : [523, 392]).forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.14;
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.start(t); o.stop(t + 0.4);
+    });
+  }
+
+  async function systemNotify(title, body, id) {
+    if (!canNotify || Notification.permission !== 'granted') return;
+    const opt = { body, tag: 'eom-' + id, renotify: true, icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', lang: 'ar', dir: 'rtl', vibrate: [120, 60, 120], data: { id, url: 'provider.html#b=' + id } };
+    try { const reg = swReg || await navigator.serviceWorker?.getRegistration(); if (reg) return await reg.showNotification(title, opt); } catch {}
+    try { const n = new Notification(title, opt); n.onclick = () => { focus(); if (all.some(b => b.id === id)) openDrawer(id); n.close(); }; } catch {}
+  }
+
+  function alertBooking(type, b, loud) {
+    if (N.items.some(x => x.id === b.id && x.type === type)) return;
+    N.items.unshift({ id: b.id, type, at: Date.now(), name: b.traveler?.name || '', exp: b.expTitle || '', date: b.date, time: b.time, guests: guests(b) });
+    saveN();
+    if (!loud) return;
+    const who = b.traveler?.name || 'مسافر', when = `${nice(b.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${b.time}`;
+    if (type === 'new') {
+      toast(`حجز جديد: ${who} · ${b.expTitle || ''}`, 'bell-ringing');
+      systemNotify(`حجز جديد: ${b.expTitle || ''}`, `${who} · ${guests(b)} ضيف · ${when} · ${omr(b.total || 0)}`, b.id);
+    } else {
+      toast(`ألغى ${who} حجزه في ${b.expTitle || ''}`, 'x-circle');
+      systemNotify('ألغى مسافر حجزه', `${who} · ${b.expTitle || ''} · ${when}`, b.id);
+    }
+    chime(type);
+  }
+
+  function markRead(id) { const n = N.items.length; N.items = N.items.filter(x => x.id !== id); if (N.items.length !== n) { saveN(); paintBell(); } }
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'الآن' : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} س` : new Date(t).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); };
+
+  function paintBell() {
+    const n = N.items.length;
+    document.title = n ? `(${n}) ${BASE_TITLE}` : BASE_TITLE;
+    try { n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.(); } catch {}
+    const el = $('#bellN'), pop = $('#bellPop'); if (!el) return;
+    el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
+    $('[data-bell]').classList.toggle('ring', n > 0);
+    if (pop.hidden) return;
+    const perm = canNotify ? Notification.permission : 'none';
+    pop.innerHTML = `
+      <div class="bp-head"><b>التنبيهات</b>${n ? `<button class="linkbtn" data-read-all>تعليم الكل كمقروء</button>` : ''}</div>
+      ${perm === 'default' ? `<button class="bp-perm" data-notify-on>${ic('bell-ringing', 'ph-duotone')}<span><b>فعّل إشعارات الجهاز</b><small>ليصلك تنبيه حتى لو كانت اللوحة في الخلفية</small></span></button>`
+        : perm === 'denied' ? `<p class="bp-note">${ic('bell-slash')} الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح (رمز القفل بجانب العنوان).</p>`
+        : perm === 'none' ? `<p class="bp-note">${ic('info')} متصفحك لا يدعم إشعارات الجهاز؛ ستصلك التنبيهات داخل اللوحة مع الصوت.</p>` : ''}
+      <div class="bp-list">${n ? N.items.map(x => `
+        <button class="bp-item ${x.type}" data-open="${esc(x.id)}">${ic(x.type === 'new' ? 'calendar-plus' : 'x-circle', 'ph-duotone')}
+          <span><b>${x.type === 'new' ? 'حجز جديد' : 'ألغى حجزه'}: ${esc(x.name)}</b><small>${esc(x.exp)} · ${nice(x.date, { day: 'numeric', month: 'short' })} <span dir="ltr">${esc(x.time)}</span> · ${x.guests} ضيف</small></span>
+          <em>${ago(x.at)}</em></button>`).join('') : `<p class="bp-empty">${ic('check-circle', 'ph-duotone')} لا توجد تنبيهات جديدة</p>`}</div>
+      <label class="bp-sound"><input type="checkbox" data-sound ${N.sound ? 'checked' : ''}> ${ic(N.sound ? 'speaker-high' : 'speaker-slash')} صوت التنبيه</label>`;
+  }
+  function toggleBell(open) {
+    const pop = $('#bellPop'); if (!pop) return;
+    pop.hidden = open === undefined ? !pop.hidden : !open;
+    $('[data-bell]').setAttribute('aria-expanded', String(!pop.hidden));
+    paintBell();
+  }
+  async function askPermission() {
+    unlockAudio();
+    if (!canNotify) return;
+    const p = await Notification.requestPermission();
+    if (p === 'granted') { toast('تم تفعيل الإشعارات', 'bell-ringing'); systemNotify('التنبيهات تعمل ✓', 'سيصلك إشعار مثل هذا عند كل حجز جديد', 'TEST00'); chime(); }
+    else toast('لم تُفعَّل الإشعارات', 'bell-slash');
+    paintBell();
+  }
+
   /* ---------- الاشتراك في الحجوزات (تحديث مباشر) ---------- */
   function subscribe() {
     unsub?.(); first = true;
     let q = db().collection('bookings');
     if (!prov.all) q = q.where('expId', 'in', (prov.exps || ['-']).slice(0, 30));
     unsub = q.onSnapshot(snap => {
-      if (!first) snap.docChanges().forEach(c => {
-        if (c.type === 'added') { const b = c.doc.data(); toast(`حجز جديد: ${b.traveler?.name || ''} · ${b.expTitle || ''}`, 'bell-ringing'); }
-        if (c.type === 'modified' && c.doc.data().status === 'cancelled_user') { const b = c.doc.data(); toast(`ألغى ${b.traveler?.name || 'مسافر'} حجزه في ${b.expTitle || ''}`, 'x-circle'); }
+      const prev = new Map(all.map(b => [b.id, b.status])), since = N.lastSeen;
+      snap.docChanges().forEach(c => {
+        const b = c.doc.data(); if (!b.date || !b.time) return;
+        const at = b.createdAt?.toMillis ? b.createdAt.toMillis() : Date.now();
+        // أول تحميل: الحجوزات التي وصلت منذ آخر زيارة تظهر كغير مقروءة، بدون صوت
+        if (c.type === 'added' && at > since) alertBooking('new', b, !first);
+        if (c.type === 'modified' && b.status === 'cancelled_user' && prev.get(b.id) && prev.get(b.id) !== 'cancelled_user') alertBooking('cancel', b, true);
       });
+      if (first) { const k = N.items.filter(x => x.type === 'new').length; if (k) toast(`${k} حجز جديد منذ زيارتك السابقة`, 'bell-ringing'); }
       first = false;
+      N.lastSeen = Date.now(); saveN();
       all = snap.docs.map(d => d.data()).filter(b => b.date && b.time);
-      paint();
+      paint(); paintBell();
+      if (pendingOpen && all.some(b => b.id === pendingOpen)) { openDrawer(pendingOpen); pendingOpen = null; }
     }, e => { console.warn(e); toast('انقطع الاتصال بالحجوزات. حدّث الصفحة', 'warning-circle'); });
   }
 
@@ -345,6 +447,12 @@
     if (t.closest('[data-signout]')) { unsub?.(); firebase.auth().signOut(); return; }
     if (t.closest('[data-verify]')) { user.sendEmailVerification().then(() => toast('أرسلنا رابط التأكيد إلى بريدك', 'envelope-simple')).catch(() => toast('تعذّر الإرسال الآن', 'warning-circle')); return; }
     if (t.closest('[data-export]')) return exportCsv();
+    if (t.closest('[data-bell]')) return toggleBell();
+    if (t.closest('[data-notify-on]')) return askPermission();
+    if (t.closest('[data-read-all]')) { N.items = []; saveN(); paintBell(); paintList(); return; }
+    if (t.closest('[data-sound]')) { N.sound = t.closest('[data-sound]').checked; saveN(); if (N.sound) { unlockAudio(); setTimeout(chime, 50); } paintBell(); return; }
+    if (t.closest('.bp-item')) toggleBell(false);
+    else if ($('#bellPop') && !$('#bellPop').hidden && !t.closest('.bell-wrap')) toggleBell(false);
     if (t.closest('[data-scan]')) return scan();
     if (t.closest('[data-scan-close]')) return stopScan();
     const r = t.closest('[data-range]'); if (r) { F.range = r.dataset.range; $$('[data-range]').forEach(x => x.classList.toggle('on', x === r)); paintList(); return; }
@@ -357,7 +465,7 @@
     if (ev.target.id === 'fExp') { F.exp = ev.target.value; paintList(); }
   });
   document.addEventListener('input', ev => { if (ev.target.id === 'fQ') { F.q = ev.target.value; paintList(); } });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if ($('#scan')) stopScan(); else if (sel) closeDrawer(); } });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if ($('#bellPop') && !$('#bellPop').hidden) toggleBell(false); else if ($('#scan')) stopScan(); else if (sel) closeDrawer(); } });
   setInterval(() => { if ($('#kpis')) { paintKpis(); paintChart(); } }, 60000); // تغيّر «اليوم» عند منتصف الليل
 
   /* ---------- البدء ---------- */
@@ -373,7 +481,8 @@
         prov = d?.exists && user.emailVerified ? d.data() : null;
       } catch (e) { prov = null; }
       if (!prov) return renderDenied();
-      renderDash(); subscribe();
+      renderDash(); subscribe(); paintBell();
+      if (canNotify && Notification.permission === 'default' && !N.asked) { N.asked = true; saveN(); setTimeout(() => toggleBell(true), 900); }
     });
   })();
 }

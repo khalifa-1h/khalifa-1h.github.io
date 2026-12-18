@@ -1,5 +1,5 @@
 /* Explore OM — عامل الخدمة: تشغيل بدون إنترنت وتحميل أسرع */
-const VERSION = 'eom-v4';
+const VERSION = 'eom-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'credits.js', 'config.js', 'privacy.html', '404.html',
   'manifest.webmanifest', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/img/hero.jpg'];
 /* مصادر خارجية ثابتة يمكن حفظها (الخطوط والأيقونات ومكتبة QR) — لا نحفظ أبداً طلبات تسجيل الدخول */
@@ -44,4 +44,15 @@ self.addEventListener('fetch', e => {
       return hit || net;
     }));
   }
+});
+
+/* الضغط على إشعار حجز جديد: نفتح لوحة المزوّد على ذلك الحجز */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const { id, url } = e.notification.data || {};
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const win = list.find(c => new URL(c.url).pathname.endsWith('/provider.html'));
+    if (win) { win.postMessage({ type: 'open-booking', id }); return win.focus(); }
+    return self.clients.openWindow(url || 'provider.html');
+  }));
 });
