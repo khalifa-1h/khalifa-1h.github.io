@@ -7,11 +7,16 @@
    (عند نشر الموقع على نطاق حقيقي أضفه هنا وفي Google Cloud معاً).
    appleServiceId: معرّف الخدمة (Services ID) من Apple Developer، مثل com.exploreom.web؛ فارغ = زر Apple "قريباً".
    appleRedirectURI: نفس Return URL المسجّل عند Apple (يجب أن يكون https، ولا يعمل localhost).
-   appleOrigins: العناوين التي يظهر فيها زر Apple. */
+   appleOrigins: العناوين التي يظهر فيها زر Apple.
+   firebase: إعدادات تطبيق الويب من Firebase Console لإرسال رموز SMS حقيقية (فارغ = رمز تجريبي يظهر على الشاشة).
+   هذه القيم عامة بطبيعتها وليست أسراراً؛ الحماية تكون بقائمة النطاقات المسموح بها في Firebase وبتقييد الرسائل لعُمان.
+   smsOrigins: العناوين التي تُرسل منها رسائل SMS حقيقية. */
 window.EXPLORE_OM_CONFIG = {
   googleClientId: '34482299087-9edp0fkul8908q1vkv5lllh6pdeh587m.apps.googleusercontent.com',
   googleOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173', 'http://localhost'],
   appleServiceId: '',
   appleRedirectURI: 'https://khalifa-1h.github.io/',
-  appleOrigins: ['https://khalifa-1h.github.io']
+  appleOrigins: ['https://khalifa-1h.github.io'],
+  firebase: { apiKey: '', authDomain: '', projectId: '', appId: '' },
+  smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173']
 };

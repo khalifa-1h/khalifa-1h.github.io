@@ -752,10 +752,10 @@
     let form;
     if (v.step === 'otp') {
       form = `<form id="otpForm" class="auth-form" novalidate>
-        <div class="otp-head">${ic('chat-circle-dots', 'ph-duotone')}<div><b>أدخل رمز التحقق</b><small>أرسلنا رمزاً من 4 أرقام إلى <span dir="ltr">+968 ${esc(f.phone)}</span></small></div></div>
-        <div class="otp" dir="ltr">${[0, 1, 2, 3].map(i => `<input class="inp" inputmode="numeric" maxlength="1" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="الرقم ${i + 1}" data-otp="${i}">`).join('')}</div>
+        <div class="otp-head">${ic('chat-circle-dots', 'ph-duotone')}<div><b>أدخل رمز التحقق</b><small>أرسلنا رمزاً من ${OTP_LEN} أرقام إلى <span dir="ltr">+968 ${esc(f.phone)}</span></small></div></div>
+        <div class="otp" dir="ltr">${[...Array(OTP_LEN).keys()].map(i => `<input class="inp" inputmode="numeric" maxlength="1" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="الرقم ${i + 1}" data-otp="${i}">`).join('')}</div>
         ${err('otp')}
-        <div class="notice">${ic('info', 'ph-duotone')}<span>نسخة تجريبية بدون رسائل SMS. رمزك هو <b dir="ltr">${v.code}</b></span></div>
+        ${FB ? `<p class="hint sms-hint">${ic('device-mobile')} وصلتك رسالة SMS؟ قد تستغرق دقيقة. يمكنك طلب رمز جديد بعد 60 ثانية.</p>` : `<div class="notice">${ic('info', 'ph-duotone')}<span>نسخة تجريبية بدون رسائل SMS. رمزك هو <b dir="ltr">${v.code}</b></span></div>`}
         <button class="btn btn-sun btn-lg btn-block" type="submit">${wm('shield-check')}${ic('shield-check', 'ph-fill')} تأكيد</button>
         <div class="auth-links"><button type="button" class="linkbtn" data-otp-resend>${ic('arrow-clockwise')} إعادة إرسال الرمز</button><button type="button" class="linkbtn" data-otp-edit>${ic('pencil-simple')} تغيير الرقم</button></div>
       </form>`;
@@ -793,6 +793,42 @@
     else if (GCID) renderGoogleBtn(v);
   }
 
+  /* رسائل SMS حقيقية عبر Firebase Authentication (تسجيل الدخول برقم الهاتف) */
+  const FB = CFG.firebase && CFG.firebase.apiKey && (!CFG.smsOrigins || CFG.smsOrigins.includes(location.origin)) ? CFG.firebase : null;
+  const OTP_LEN = FB ? 6 : 4;
+  let fbReady = null, fbVerifier = null;
+  const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const loadFB = () => fbReady ||= (async () => {
+    const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+    if (!window.firebase?.auth) { await loadScript(base + 'firebase-app-compat.js'); await loadScript(base + 'firebase-auth-compat.js'); }
+    if (!firebase.apps.length) firebase.initializeApp(FB);
+    firebase.auth().languageCode = 'ar';
+    return firebase.auth();
+  })().catch(e => { fbReady = null; throw e; });
+  function fbHost() {
+    let el = document.getElementById('recaptchaBox');
+    if (!el) { el = document.createElement('div'); el.id = 'recaptchaBox'; document.body.appendChild(el); }
+    return el;
+  }
+  async function sendSms(v) {
+    const auth = await loadFB();
+    if (!fbVerifier) { fbVerifier = new firebase.auth.RecaptchaVerifier(fbHost(), { size: 'invisible' }); await fbVerifier.render(); }
+    try { v.conf = await auth.signInWithPhoneNumber('+968' + v.f.phone, fbVerifier); }
+    catch (e) { try { fbVerifier.clear(); } catch {} fbVerifier = null; fbHost().innerHTML = ''; throw e; }
+  }
+  const SMS_ERR = {
+    'auth/invalid-phone-number': 'رقم الجوال غير صحيح',
+    'auth/too-many-requests': 'محاولات كثيرة من هذا الجهاز. انتظر قليلاً ثم حاول',
+    'auth/quota-exceeded': 'تجاوزنا حد الرسائل اليوم. جرّب الدخول بالبريد أو Google',
+    'auth/invalid-verification-code': 'الرمز غير صحيح، حاول مرة أخرى',
+    'auth/code-expired': 'انتهت صلاحية الرمز. اطلب رمزاً جديداً',
+    'auth/captcha-check-failed': 'فشل التحقق الأمني، حاول مرة أخرى',
+    'auth/network-request-failed': 'تعذّر الاتصال بالإنترنت',
+    'auth/operation-not-allowed': 'إرسال الرسائل غير مفعّل لهذه المنطقة بعد',
+    'auth/billing-not-enabled': 'خدمة الرسائل غير مفعّلة بعد'
+  };
+  const smsErr = e => SMS_ERR[e?.code] || 'تعذّر إرسال الرمز، حاول لاحقاً أو استخدم طريقة أخرى';
+
   async function submitAuth(v) {
     const f = v.f, E = (v.err = {});
     const login = v.mode === 'login';
@@ -802,11 +838,14 @@
     if (v.method === 'phone') {
       if (!okPhone(f.phone)) E.phone = 'رقم عُماني من 8 أرقام يبدأ بـ 7 أو 9';
       const u = state.users.find(x => x.phone === f.phone);
-      if (!E.phone && login && !u) E.phone = 'لا يوجد حساب بهذا الرقم. أنشئ حساباً جديداً';
+      if (!E.phone && login && !u && !FB) E.phone = 'لا يوجد حساب بهذا الرقم. أنشئ حساباً جديداً';
       if (!E.phone && !login && u) E.phone = 'هذا الرقم مسجّل مسبقاً. سجّل الدخول بدلاً من ذلك';
       if (Object.keys(E).length) return renderAuth(v);
-      v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
-      v.step = 'otp'; v.tries = 0; renderAuth(v); return;
+      if (FB) {
+        const btn = $('#authForm [type=submit]'); if (btn) { btn.disabled = true; btn.lastChild.textContent = ' جارٍ إرسال الرمز…'; }
+        try { await sendSms(v); } catch (e) { E.phone = smsErr(e); return renderAuth(v); }
+      } else v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+      v.step = 'otp'; v.tries = 0; v.sentAt = Date.now(); renderAuth(v); return;
     }
     if (!okEmail(f.email)) E.email = 'بريد إلكتروني غير صحيح';
     if (!login && !okPass(f.pass)) E.pass = '8 أحرف على الأقل مع حروف وأرقام';
@@ -823,9 +862,16 @@
     state.users.push(nu); signedIn(nu, true, v);
   }
 
-  function verifyOtp(v) {
+  async function verifyOtp(v) {
     const code = $$('[data-otp]').map(i => i.value).join('');
-    if (code !== v.code) {
+    if (FB) {
+      if (code.length !== OTP_LEN) { v.err = { otp: 'أدخل الرمز كاملاً' }; return renderAuth(v); }
+      if (v.busy) return; v.busy = true;
+      try { await v.conf.confirm(code); }
+      catch (e) { v.busy = false; v.err = { otp: smsErr(e) }; return renderAuth(v); }
+      v.busy = false;
+      firebase.auth().signOut().catch(() => {});
+    } else if (code !== v.code) {
       v.tries = (v.tries || 0) + 1;
       v.err = { otp: v.tries >= 5 ? 'محاولات كثيرة. أرسلنا رمزاً جديداً' : 'الرمز غير صحيح، حاول مرة أخرى' };
       if (v.tries >= 5) { v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); v.tries = 0; }
@@ -833,8 +879,10 @@
     }
     const f = v.f;
     let u = state.users.find(x => x.phone === f.phone), isNew = false;
-    if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: f.name, phone: f.phone, email: '', created: today() }; state.users.push(u); isNew = true; }
+    if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: f.name || 'مستكشف', phone: f.phone, email: '', created: today() }; state.users.push(u); isNew = true; }
+    if (FB) u.phoneVerified = true;
     signedIn(u, isNew, v);
+    if (isNew && !f.name) setTimeout(() => toast('أضف اسمك من «تعديل بياناتي»', 'pencil-simple'), 2600);
   }
 
   function signedIn(u, isNew, v) {
@@ -1014,7 +1062,7 @@
       if (o) {
         const digits = o.value.replace(/\D/g, '');
         const all = $$('[data-otp]');
-        if (digits.length > 1) { digits.slice(0, 4).split('').forEach((d, i) => { if (all[i]) all[i].value = d; }); all[Math.min(digits.length, 4) - 1]?.focus(); if (digits.length >= 4) $('#otpForm').requestSubmit(); return; }
+        if (digits.length > 1) { digits.slice(0, OTP_LEN).split('').forEach((d, i) => { if (all[i]) all[i].value = d; }); all[Math.min(digits.length, OTP_LEN) - 1]?.focus(); if (digits.length >= OTP_LEN) $('#otpForm').requestSubmit(); return; }
         o.value = digits;
         if (digits) { const nx = all[+o.dataset.otp + 1]; if (nx) nx.focus(); else $('#otpForm').requestSubmit(); }
       }
@@ -1076,7 +1124,16 @@
       const pt = t.closest('[data-pass-toggle]');
       if (pt) { const i = $('#authPass'); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; pt.innerHTML = ic(vis ? 'eye-slash' : 'eye'); pt.setAttribute('aria-label', vis ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); return; }
       if (t.closest('[data-forgot]')) { const v = authView(); v.method = 'phone'; v.err = {}; renderAuth(v); toast('سجّل الدخول برقم جوالك وسنرسل لك رمز تحقق', 'device-mobile'); return; }
-      if (t.closest('[data-otp-resend]')) { const v = authView(); v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); v.tries = 0; v.err = {}; renderAuth(v); toast('أرسلنا رمزاً جديداً', 'chat-circle-dots'); return; }
+      if (t.closest('[data-otp-resend]')) {
+        const v = authView();
+        if (FB) {
+          const wait = Math.ceil((60000 - (Date.now() - (v.sentAt || 0))) / 1000);
+          if (wait > 0) { toast(`انتظر ${wait} ثانية قبل طلب رمز جديد`, 'clock'); return; }
+          sendSms(v).then(() => { v.sentAt = Date.now(); v.err = {}; renderAuth(v); toast('أرسلنا رمزاً جديداً', 'chat-circle-dots'); }).catch(e => { v.err = { otp: smsErr(e) }; renderAuth(v); });
+          return;
+        }
+        v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); v.tries = 0; v.err = {}; renderAuth(v); toast('أرسلنا رمزاً جديداً', 'chat-circle-dots'); return;
+      }
       if (t.closest('[data-otp-edit]')) { const v = authView(); v.step = 'form'; v.err = {}; renderAuth(v); return; }
       if (t.closest('[data-pf-edit]')) { renderProfile(true); $('#pfName')?.focus(); return; }
       if (t.closest('[data-pf-cancel]')) { renderProfile(); return; }
