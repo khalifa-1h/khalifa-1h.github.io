@@ -794,7 +794,7 @@
   }
 
   /* رسائل SMS حقيقية عبر Firebase Authentication (تسجيل الدخول برقم الهاتف) */
-  const FB = CFG.firebase && CFG.firebase.apiKey && (!CFG.smsOrigins || CFG.smsOrigins.includes(location.origin)) ? CFG.firebase : null;
+  const FB = CFG.smsLive && CFG.firebase && CFG.firebase.apiKey && (!CFG.smsOrigins || CFG.smsOrigins.includes(location.origin)) ? CFG.firebase : null;
   const OTP_LEN = FB ? 6 : 4;
   let fbReady = null, fbVerifier = null;
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
