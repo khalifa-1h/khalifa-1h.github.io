@@ -1568,6 +1568,18 @@
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay(); cloudResume();
 
+  /* رابط «عرض التذكرة» من بريد التأكيد: ‎#ticket=XXXXXX */
+  function ticketFromLink() {
+    const m = location.hash.match(/^#ticket=([A-Z0-9]{6})$/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const tryOpen = () => state.bookings.some(b => b.id === m[1]) && (openDrawer('ticket:' + m[1]), true);
+    // الحساب السحابي قد يحتاج ثوانٍ لتحميل الحجوزات
+    if (!tryOpen()) setTimeout(() => { if (!tryOpen()) toast(cloudMe() ? 'لم نجد هذا الحجز في حسابك' : 'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لعرض تذكرتك', 'ticket'); }, 3500);
+  }
+  ticketFromLink();
+  addEventListener('hashchange', ticketFromLink);
+
   /* تطبيق قابل للتثبيت ويعمل بدون إنترنت (فقط على الموقع المنشور أو localhost) */
   if ('serviceWorker' in navigator && /^https:\/\/khalifa-1h\.github\.io$|^http:\/\/localhost(:\d+)?$/.test(location.origin)) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
