@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a6"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+    <radialGradient id="f" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#14808f"/><stop offset=".6" stop-color="#0a3b47"/><stop offset="1" stop-color="#041d24"/></radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="27.6" fill="url(#f)"/>
+  <circle cx="32" cy="32" r="24.6" fill="none" stroke="#d9a441" stroke-width="2" stroke-dasharray=".5 3.365"/>
+  <g transform="rotate(45 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+  <g transform="rotate(135 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+  <g transform="rotate(225 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+  <g transform="rotate(315 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+  <g transform="rotate(90 32 32)"><path d="M32 9 35 29 32 32Z" fill="#f7ecd5"/><path d="M32 9 29 29 32 32Z" fill="#cdb184"/></g>
+  <g transform="rotate(270 32 32)"><path d="M32 9 35 29 32 32Z" fill="#f7ecd5"/><path d="M32 9 29 29 32 32Z" fill="#cdb184"/></g>
+  <path d="M32 7 35.4 32 32 32Z" fill="#ff8a52"/><path d="M32 7 28.6 32 32 32Z" fill="#c2441a"/>
+  <path d="M32 57 35.4 32 32 32Z" fill="#f2f5f6"/><path d="M32 57 28.6 32 32 32Z" fill="#a9babd"/>
+  <circle cx="32" cy="32" r="3.4" fill="url(#g)"/><circle cx="32" cy="32" r="1.3" fill="#062a33"/>
+  <path d="M32 1.6 33.6 3.2 32 4.8 30.4 3.2Z" fill="#062a33"/>
+</svg>

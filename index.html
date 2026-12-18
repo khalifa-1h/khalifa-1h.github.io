@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>استكشف عُمان | Explore OM</title>
+  <meta name="claude:search" content="Arabic travel experiences marketplace for Oman, in the style of Airbnb Experiences and GetYourGuide: book camping, diving, hiking, museum and event tickets with real photos. Visitors search, filter, switch to a map of Oman, pick a package and add-ons, check out with pay-later and get a QR e-ticket, plan routes, browse 99 hiking trails and earn explorer-passport levels. Deep sea teal, sand and sunset orange with animated water waves and watermark icons.">
+  <meta name="theme-color" content="#062a33">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- شعار البوصلة (يُستخدم في كل الصفحات) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="cpGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a6"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+      <radialGradient id="cpFace" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#14808f"/><stop offset=".6" stop-color="#0a3b47"/><stop offset="1" stop-color="#041d24"/></radialGradient>
+    </defs>
+    <symbol id="compassLogo" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="31" fill="url(#cpGold)"/>
+      <circle cx="32" cy="32" r="28.6" fill="none" stroke="#6b430b" stroke-opacity=".35" stroke-width=".6"/>
+      <circle cx="32" cy="32" r="27.6" fill="url(#cpFace)"/>
+      <circle cx="32" cy="32" r="24.6" fill="none" stroke="#d9a441" stroke-width="2" stroke-dasharray=".5 3.365"/>
+      <circle cx="32" cy="32" r="21" fill="none" stroke="#d9a441" stroke-opacity=".45" stroke-width=".5"/>
+      <g transform="rotate(45 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+      <g transform="rotate(135 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+      <g transform="rotate(225 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+      <g transform="rotate(315 32 32)"><path d="M32 17 34 30 32 32Z" fill="#e9c77b"/><path d="M32 17 30 30 32 32Z" fill="#9c6b1e"/></g>
+      <g transform="rotate(90 32 32)"><path d="M32 9 35 29 32 32Z" fill="#f7ecd5"/><path d="M32 9 29 29 32 32Z" fill="#cdb184"/></g>
+      <g transform="rotate(270 32 32)"><path d="M32 9 35 29 32 32Z" fill="#f7ecd5"/><path d="M32 9 29 29 32 32Z" fill="#cdb184"/></g>
+      <g>
+        <path d="M32 7 35.4 32 32 32Z" fill="#ff8a52"/><path d="M32 7 28.6 32 32 32Z" fill="#c2441a"/>
+        <path d="M32 57 35.4 32 32 32Z" fill="#f2f5f6"/><path d="M32 57 28.6 32 32 32Z" fill="#a9babd"/>
+        <animateTransform attributeName="transform" type="rotate" values="-7 32 32;6 32 32;-3 32 32;2 32 32;-7 32 32" dur="9s" repeatCount="indefinite"/>
+      </g>
+      <circle cx="32" cy="32" r="3.4" fill="url(#cpGold)"/><circle cx="32" cy="32" r="1.3" fill="#062a33"/>
+      <path d="M32 1.6 33.6 3.2 32 4.8 30.4 3.2Z" fill="#062a33"/>
+      <circle cx="61.3" cy="32" r=".8" fill="#062a33" opacity=".6"/><circle cx="32" cy="61.3" r=".8" fill="#062a33" opacity=".6"/><circle cx="2.7" cy="32" r=".8" fill="#062a33" opacity=".6"/>
+      <ellipse cx="24" cy="19" rx="15" ry="8" fill="#fff" opacity=".07" transform="rotate(-32 24 19)"/>
+    </symbol>
+  </svg>
+
+  <!-- ===== الشريط العلوي ===== -->
+  <header class="topbar" id="topbar">
+    <a href="#home" class="brand" aria-label="استكشف عُمان — الرئيسية">
+      <span class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg></span>
+      <span class="brand-text"><b>استكشف عُمان</b><small>EXPLORE OM</small></span>
+    </a>
+
+    <button class="mini-search" id="miniSearch" type="button">
+      <i class="ph ph-magnifying-glass"></i>
+      <span><b>إلى أين؟</b><small>أي تجربة · أي تاريخ · ضيوف</small></span>
+    </button>
+
+    <nav class="nav" id="nav" aria-label="الأقسام">
+      <a href="#experiences">التجارب</a>
+      <a href="#routes">المسارات</a>
+      <a href="#trails">دليل الهايكنج</a>
+      <a href="#passport">جواز المستكشف</a>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="favBtn" aria-label="المفضلة"><i class="ph ph-heart"></i><span class="badge-count" id="favCount">0</span></button>
+      <button class="btn btn-glass" id="bookingsBtn"><i class="ph-duotone ph-ticket"></i><span class="lbl">حجوزاتي</span><span class="badge-count static" id="bookingCount">0</span></button>
+      <button class="avatar" id="passportBtn" aria-label="تسجيل الدخول"><i class="ph-duotone ph-user"></i><span id="avatarLvl">1</span></button>
+    </div>
+  </header>
+
+  <!-- ===== البطل ===== -->
+  <section class="hero" id="home">
+    <div class="hero-slides" id="heroSlides"></div>
+    <div class="hero-shade"></div>
+    <div class="bubbles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+    <div class="hero-content">
+      <span class="kicker"><i class="ph-fill ph-seal-check"></i> المنصة الأولى لتجارب السفر داخل سلطنة عُمان</span>
+      <h1>اكتشف عُمان<br><em>كما لم تعشها من قبل</em></h1>
+      <p class="lead">من كثبان الشرقية إلى شعاب الديمانيات: احجز التخييم والغوص والهايكنج وتذاكر المتاحف والفعاليات، بتأكيد فوري وإلغاء مجاني.</p>
+
+      <!-- بحث بتبويبات الخدمات (مثل Booking.com) -->
+      <div class="search-card">
+        <div class="svc-tabs" id="svcTabs" role="tablist"></div>
+        <form class="search" id="searchForm" autocomplete="off">
+          <label class="field where">
+            <span><i class="ph ph-map-pin"></i> إلى أين؟</span>
+            <input type="search" id="sQuery" placeholder="وادي شاب، مسقط، غوص…">
+            <div class="suggest" id="suggest" role="listbox"></div>
+          </label>
+          <label class="field">
+            <span><i class="ph ph-calendar-blank"></i> متى؟</span>
+            <input type="date" id="sDate">
+          </label>
+          <div class="field">
+            <span><i class="ph ph-users"></i> الضيوف</span>
+            <div class="mini-step"><button type="button" data-sg="-1" aria-label="أقل"><i class="ph ph-minus"></i></button><b id="sGuests">2</b><button type="button" data-sg="1" aria-label="أكثر"><i class="ph ph-plus"></i></button></div>
+          </div>
+          <button class="btn btn-sun btn-lg search-go" type="submit">
+            <i class="ph-duotone ph-magnifying-glass wm"></i>
+            <i class="ph ph-magnifying-glass"></i> ابحث
+          </button>
+        </form>
+      </div>
+
+      <div class="hero-proof">
+        <div><b data-count="16">0</b><span>تجربة مختارة</span></div>
+        <div><b data-count="99">0</b><span>مسار هايكنج</span></div>
+        <div><b data-count="11">0</b><span>محافظة</span></div>
+        <div><b>4.8 <i class="ph-fill ph-star"></i></b><span>متوسط التقييم</span></div>
+      </div>
+    </div>
+    <p class="hero-caption" id="heroCaption"></p>
+
+    <svg class="waves" viewBox="0 24 150 28" preserveAspectRatio="none" aria-hidden="true">
+      <defs><path id="wave" d="M-160 44c30 0 58-18 88-18s58 18 88 18 58-18 88-18 58 18 88 18v44h-352z"/></defs>
+      <g class="wave-p">
+        <use href="#wave" x="48" y="0" fill="rgba(255,255,255,.18)"/>
+        <use href="#wave" x="48" y="3" fill="rgba(255,255,255,.3)"/>
+        <use href="#wave" x="48" y="5" fill="rgba(234,246,245,.55)"/>
+        <use href="#wave" x="48" y="7" fill="#f8f5ee"/>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ===== شريط الثقة (مثل GetYourGuide) ===== -->
+  <section class="trust">
+    <div class="trust-row">
+      <div><i class="ph-duotone ph-lightning"></i><b>تأكيد فوري</b><small>تذكرتك على جوالك خلال ثوانٍ</small></div>
+      <div><i class="ph-duotone ph-shield-check"></i><b>إلغاء مجاني</b><small>حتى 24 ساعة قبل الموعد</small></div>
+      <div><i class="ph-duotone ph-wallet"></i><b>احجز الآن وادفع لاحقاً</b><small>ثبّت مكانك بدون دفع مسبق</small></div>
+      <div><i class="ph-duotone ph-seal-check"></i><b>مرشدون معتمدون</b><small>شركاء مرخّصون داخل عُمان</small></div>
+    </div>
+    <p class="tip-line" id="tipLine" aria-live="polite"></p>
+  </section>
+
+  <!-- ===== أزرار الخدمات بصور مائية ===== -->
+  <section class="section services-sec">
+    <div class="topo" aria-hidden="true"></div>
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">خدماتنا</p>
+        <h2>ماذا تحب أن تجرّب؟</h2>
+      </div>
+    </div>
+    <div class="services" id="services"></div>
+  </section>
+
+  <!-- ===== التجارب ===== -->
+  <section class="section" id="experiences">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">كل التجارب</p>
+        <h2 id="expTitle">اختر مغامرتك القادمة</h2>
+        <p class="sub" id="resultNote"></p>
+      </div>
+      <div class="head-tools">
+        <div class="seg" role="tablist" aria-label="طريقة العرض">
+          <button class="on" data-view="grid"><i class="ph ph-squares-four"></i> شبكة</button>
+          <button data-view="map"><i class="ph ph-map-trifold"></i> خريطة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filterbar" id="filterbar">
+      <div class="chips" id="chips"></div>
+      <div class="filter-actions">
+        <button class="btn btn-outline" id="filterBtn"><i class="ph ph-sliders-horizontal"></i> الفلاتر <span class="badge-count static" id="filterCount" hidden>0</span></button>
+        <label class="sort"><i class="ph ph-arrows-down-up"></i>
+          <select id="sortBy" aria-label="ترتيب">
+            <option value="popular">الأكثر شعبية</option>
+            <option value="rating">الأعلى تقييماً</option>
+            <option value="priceAsc">السعر: الأقل أولاً</option>
+            <option value="priceDesc">السعر: الأعلى أولاً</option>
+            <option value="duration">الأقصر مدة</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="map-view" id="mapView" hidden>
+      <div class="map-canvas" id="mapCanvas"></div>
+      <div class="map-side" id="mapSide"></div>
+    </div>
+  </section>
+
+  <!-- ===== شوهدت مؤخراً ===== -->
+  <section class="section recent-sec" id="recentSec" hidden>
+    <div class="section-head"><div><p class="eyebrow">تابع من حيث توقفت</p><h2>شاهدتها مؤخراً</h2></div></div>
+    <div class="rail" id="recentRail"></div>
+  </section>
+
+  <!-- ===== الموسم ===== -->
+  <section class="section season" id="season">
+    <div class="sand" aria-hidden="true"></div>
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">التقويم الذكي</p>
+        <h2>أفضل ما تفعله في <span id="monthName"></span></h2>
+        <p class="sub">اقتراحات مبنية على الطقس وموسم كل نشاط في عُمان. اختر شهراً آخر لتخطط رحلتك.</p>
+      </div>
+    </div>
+    <div class="months" id="months"></div>
+    <div class="rail" id="seasonRow"></div>
+  </section>
+
+  <!-- ===== المسارات ===== -->
+  <section class="section" id="routes">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">باقات متكاملة</p>
+        <h2>مسارات جاهزة بخصم 10%</h2>
+        <p class="sub">عدة محطات في رحلة واحدة. افتح أي محطة للتفاصيل، أو احجز المسار كاملاً بنقرة.</p>
+      </div>
+    </div>
+    <div class="routes" id="routesWrap"></div>
+  </section>
+
+  <!-- ===== دليل الهايكنج (مثل AllTrails) ===== -->
+  <section class="section trails-sec" id="trails">
+    <div class="topo" aria-hidden="true"></div>
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">دليل مسارات الهايكنج</p>
+        <h2>99 مساراً في 11 محافظة</h2>
+        <p class="sub">مسارات جبلية ووديان وساحلية. المسافات تقريبية، ومنها ما يختلف بحسب المسار المختار.</p>
+      </div>
+    </div>
+    <div class="trail-tools">
+      <label class="tsearch"><i class="ph ph-magnifying-glass"></i><input type="search" id="trailSearch" placeholder="ابحث: وادي، جبل، W6…"></label>
+      <div class="seg" id="diffFilter">
+        <button data-d="" class="on">الكل</button>
+        <button data-d="سهل">سهل</button>
+        <button data-d="متوسط">متوسط</button>
+        <button data-d="صعب">صعب</button>
+      </div>
+    </div>
+    <div class="gov-tabs" id="govTabs"></div>
+    <div class="trails" id="trailsWrap"></div>
+  </section>
+
+  <!-- ===== جواز المستكشف ===== -->
+  <section class="section passport-sec" id="passport">
+    <div class="caustics" aria-hidden="true"></div>
+    <div class="passport">
+      <div class="passport-cover">
+        <i class="ph-duotone ph-compass cover-wm" aria-hidden="true"></i>
+        <p class="eyebrow light">جواز المستكشف</p>
+        <h2 id="levelName">مستكشف جديد</h2>
+        <div class="points"><b id="points">0</b> نقطة</div>
+        <div class="progress"><span id="progressBar"></span></div>
+        <p class="next" id="nextLevel"></p>
+        <div class="pp-stats">
+          <div><b id="ppTrips">0</b><span>رحلات</span></div>
+          <div><b id="ppRegions">0</b><span>محافظات</span></div>
+          <div><b id="ppBadges">0</b><span>شارات</span></div>
+        </div>
+      </div>
+      <div class="passport-pages">
+        <h3>مزايا المستويات</h3>
+        <div class="levels" id="levels"></div>
+        <h3>الأختام والشارات</h3>
+        <div class="badges" id="badges"></div>
+        <div class="challenge"><i class="ph-duotone ph-flag-banner"></i><div><b>تحدي الشهر</b> احجز رحلة تخييم ورحلة هايكنج قبل نهاية الشهر واحصل على 150 نقطة إضافية.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== الأسئلة الشائعة ===== -->
+  <section class="section faq-sec">
+    <div class="section-head"><div><p class="eyebrow">مساعدة</p><h2>أسئلة شائعة</h2></div></div>
+    <div class="faq" id="faqMain"></div>
+  </section>
+
+  <footer class="footer">
+    <svg class="waves foot-waves" viewBox="0 24 150 28" preserveAspectRatio="none" aria-hidden="true">
+      <g class="wave-p">
+        <use href="#wave" x="48" y="0" fill="rgba(6,42,51,.25)"/>
+        <use href="#wave" x="48" y="3" fill="rgba(6,42,51,.5)"/>
+        <use href="#wave" x="48" y="6" fill="#062a33"/>
+      </g>
+    </svg>
+    <div class="footer-inner">
+      <div>
+        <a href="#home" class="brand"><span class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg></span><span class="brand-text"><b>استكشف عُمان</b><small>EXPLORE OM</small></span></a>
+        <p>منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط: تخييم، غوص، هايكنج، متاحف وفعاليات.</p>
+        <p class="sos"><i class="ph-duotone ph-warning"></i> الطوارئ في عُمان: <b dir="ltr">9999</b></p>
+      </div>
+      <div><h4>استكشف</h4><a href="#experiences">التجارب</a><a href="#routes">المسارات</a><a href="#trails">دليل الهايكنج</a><a href="#season">الموسم الآن</a></div>
+      <div><h4>حسابي</h4><a href="#" data-drawer="bookings">حجوزاتي</a><a href="#" data-drawer="favs">المفضلة</a><a href="#" data-account>حسابي / تسجيل الدخول</a><a href="#passport">جواز المستكشف</a></div>
+      <div><h4>معلومات</h4><a href="#" data-drawer="credits">حقوق الصور</a><a href="#" data-drawer="about">عن المنصة</a><a href="privacy.html">سياسة الخصوصية</a></div>
+    </div>
+    <p class="disclaimer">نموذج تفاعلي: الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية تُستبدل ببيانات حقيقية قبل الإطلاق، ولا يتم أي دفع فعلي. الصور حقيقية: معظمها من Wikimedia Commons بتراخيص حرّة، وبعضها أضافه صاحب المنصة (التفاصيل في «حقوق الصور»).</p>
+  </footer>
+
+  <!-- شريط التبويب السفلي للجوال -->
+  <nav class="tabbar" aria-label="التنقل">
+    <a href="#experiences"><i class="ph-duotone ph-compass"></i>استكشف</a>
+    <button data-tab="map"><i class="ph-duotone ph-map-trifold"></i>الخريطة</button>
+    <button data-drawer="favs"><i class="ph-duotone ph-heart"></i>المفضلة</button>
+    <button data-drawer="bookings"><i class="ph-duotone ph-ticket"></i>حجوزاتي</button>
+    <button data-account><i class="ph-duotone ph-user-circle"></i>حسابي</button>
+  </nav>
+
+  <!-- صفحة التجربة / الدفع -->
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <div class="sheet-backdrop" data-close></div>
+    <article class="sheet-card" role="dialog" aria-modal="true" id="sheetCard"></article>
+  </div>
+
+  <!-- الدرج الجانبي -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close></div>
+    <div class="drawer-panel">
+      <div class="drawer-head"><button class="back-btn" data-back aria-label="رجوع"><i class="ph-bold ph-arrow-right"></i><span>رجوع</span></button><h3><svg class="cp-logo sm" viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg><span id="drawerTitle"></span></h3><button class="icon-btn soft" data-close aria-label="إغلاق والعودة للرئيسية"><i class="ph ph-x"></i></button></div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot" id="drawerFoot"></div>
+    </div>
+  </aside>
+
+  <button class="to-top" id="toTop" aria-label="العودة إلى أعلى الصفحة" hidden><i class="ph-bold ph-arrow-up"></i></button>
+  <div class="toast" id="toast" role="status"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="config.js"></script>
+  <script src="credits.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1169 @@
+/* =========================================================
+   Explore OM — منطق التطبيق v2
+   ========================================================= */
+{
+  'use strict';
+
+  /* ---------- أدوات ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LOC = 'ar-OM-u-nu-latn';
+  const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString(LOC, { maximumFractionDigits: 3 });
+  const omr = n => `${fmt(n)} ر.ع`;
+  const src = k => `assets/img/${k}.jpg`;
+  const img = (key, fb, alt, extra = '') =>
+    `<img src="${src(key)}" alt="${esc(alt)}" loading="lazy" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${src(fb || 'hero')}'}">`;
+  const ic = (n, v = 'ph') => `<i class="${v} ph-${n}" aria-hidden="true"></i>`;
+  const wm = n => `<i class="ph-duotone ph-${n} wm" aria-hidden="true"></i>`;
+  const byId = id => EXPERIENCES.find(e => e.id === id);
+  const catName = id => CATEGORIES.find(c => c.id === id)?.name || '';
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const DAYS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => iso(new Date());
+  const parse = s => new Date(s + 'T12:00');
+  const nice = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString(LOC, o);
+  const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const flags = e => FLAGS[e.id] || {};
+
+  /* ---------- الحالة (تحفظ في متصفح الزائر فقط) ---------- */
+  const KEY = 'exploreom.v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; }
+  const state = Object.assign({ bookings: [], favs: [], bonus: 0, recent: [], reviews: {}, traveler: {} }, saved);
+  state.bookings.forEach(b => { b.adults ??= b.guests || 1; b.kids ??= 0; b.tier ??= 'std'; b.addons ??= []; });
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* التخزين غير متاح */ } };
+
+  const blankF = () => ({ max: 0, dur: '', level: '', family: false, region: '' });
+  const ui = {
+    cat: 'all', q: '', date: '', guests: 2, sort: 'popular', view: 'grid', month: new Date().getMonth() + 1,
+    f: blankF(), fOpen: false, trailQ: '', trailD: '', gov: 'الكل', mapSel: null,
+  };
+
+  /* ---------- الأسعار والنقاط ---------- */
+  const SEASON_CATS = ['camping', 'hiking'], SEASON_RATE = 0.15, ROUTE_RATE = 0.10, PTS = 10, KID = 0.5;
+  const unit = e => SEASON_CATS.includes(e.cat) ? e.price * (1 - SEASON_RATE) : e.price;
+  const tiersOf = e => TIERS[e.cat] || [{ id: 'std', name: 'تذكرة', desc: '', mult: 1 }];
+  const points = () => Math.round(state.bookings.reduce((s, b) => s + b.total, 0) * PTS) + state.bonus;
+  const levelIdx = p => LEVELS.reduce((k, l, i) => (p >= l.min ? i : k), 0);
+  const booked = (id, date) => state.bookings.filter(b => b.expId === id && (!date || b.date === date)).reduce((s, b) => s + b.adults + b.kids, 0);
+  const seatsOn = (e, date) => {
+    const h = hash(e.id + date);
+    if (e.seats < 20 && h % 9 === 0) return 0; // يوم ممتلئ (بيانات تجريبية)
+    return Math.max(0, e.seats - (h % Math.max(2, Math.floor(e.seats / 2))) - booked(e.id, date));
+  };
+
+  function calc(e, b, code) {
+    const t = tiersOf(e).find(x => x.id === b.tier) || tiersOf(e)[0];
+    const base = e.price * t.mult;
+    const people = base * b.adults + base * KID * b.kids;
+    const addons = (ADDONS[e.cat] || []).filter(a => b.addons.includes(a.id)).reduce((s, a) => s + a.price, 0);
+    const season = SEASON_CATS.includes(e.cat) ? people * SEASON_RATE : 0;
+    const lvl = levelIdx(points());
+    const perk = (people + addons - season) * PERKS[lvl];
+    const after = people + addons - season - perk;
+    const P = code && PROMOS[code];
+    const promo = P ? (P.type === 'pct' ? after * P.v : Math.min(P.v, after)) : 0;
+    return { t, base, people, addons, season, perk, lvl, promo, total: Math.max(0, after - promo) };
+  }
+
+  /* =========================================================
+     البطل والبحث
+     ========================================================= */
+  const HERO = [
+    { k: 'hero', c: 'هضبة جبل شمس — الداخلية' }, { k: 'u-jebelshams-edge', c: 'حافة الوادي العظيم — جبل شمس' }, { k: 'wadishab', c: 'وادي شاب — جنوب الشرقية' },
+    { k: 'salalah', c: 'وادي دربات — ظفار' }, { k: 'sharqiya', c: 'رمال الشرقية' }, { k: 'u-desert-stars', c: 'ليلة تحت النجوم — رمال الشرقية' }, { k: 'daymaniyat', c: 'جزر الديمانيات' },
+  ];
+  function initHero() {
+    $('#heroSlides').innerHTML = HERO.map(h => `<div style="background-image:url('${src(h.k)}')"></div>`).join('');
+    const slides = $$('#heroSlides div');
+    let i = 0;
+    const show = () => {
+      slides.forEach((s, j) => s.classList.toggle('on', j === i));
+      $('#heroCaption').innerHTML = `${ic('map-pin', 'ph-fill')} ${HERO[i].c}`;
+      i = (i + 1) % slides.length;
+    };
+    show(); setInterval(show, 7000);
+
+    $$('[data-count]').forEach(el => {
+      const target = +el.dataset.count; let n = 0;
+      const step = () => { n = Math.min(target, n + Math.ceil(target / 28)); el.textContent = n; if (n < target) requestAnimationFrame(step); };
+      setTimeout(step, 500);
+    });
+
+    $('#svcTabs').innerHTML = CATEGORIES.map(c => `<button type="button" class="svc-tab ${c.id === ui.cat ? 'on' : ''}" data-svc="${c.id}" role="tab">${wm(CAT_WM[c.id])}${ic(CAT_ICON[c.id], 'ph-duotone')} ${c.id === 'all' ? 'كل التجارب' : c.name}</button>`).join('');
+    $('#sDate').min = today();
+  }
+
+  /* اقتراحات البحث */
+  let sugIdx = -1;
+  function suggest(q) {
+    const box = $('#suggest');
+    q = q.trim();
+    if (!q) { box.classList.remove('open'); return; }
+    const L = q.toLowerCase();
+    const exps = EXPERIENCES.filter(e => (e.title + e.en + e.region + catName(e.cat)).toLowerCase().includes(L)).slice(0, 5);
+    const regions = [...new Set(EXPERIENCES.map(e => e.region))].filter(r => r.includes(q)).slice(0, 3);
+    const trails = Object.entries(TRAILS).flatMap(([g, a]) => a.map(s => [s.split('|')[0], g])).filter(([n]) => n.toLowerCase().includes(L)).slice(0, 4);
+    let h = '';
+    if (exps.length) h += `<div class="s-head">تجارب</div>` + exps.map(e => `<button type="button" data-open="${e.id}"><span class="s-ico">${img(e.img, e.fb, '')}</span><span><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small></span></button>`).join('');
+    if (regions.length) h += `<div class="s-head">محافظات</div>` + regions.map(r => `<button type="button" data-region="${esc(r)}"><span class="s-ico">${ic('map-pin', 'ph-duotone')}</span><span><b>${esc(r)}</b><small>كل التجارب في ${esc(r)}</small></span></button>`).join('');
+    if (trails.length) h += `<div class="s-head">مسارات هايكنج</div>` + trails.map(([n, g]) => `<button type="button" data-trail="${esc(n)}"><span class="s-ico">${ic('path', 'ph-duotone')}</span><span><b>${esc(n)}</b><small>${esc(g)}</small></span></button>`).join('');
+    box.innerHTML = h || `<div class="s-head">لا نتائج لـ "${esc(q)}"</div>`;
+    box.classList.add('open'); sugIdx = -1;
+  }
+
+  /* =========================================================
+     الخدمات والتصنيفات
+     ========================================================= */
+  function renderServices() {
+    $('#services').innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => {
+      const list = EXPERIENCES.filter(e => e.cat === c.id);
+      const from = Math.min(...list.map(unit));
+      return `<button class="svc ${ui.cat === c.id ? 'on' : ''}" data-svc="${c.id}">
+        ${img(CAT_IMG[c.id], 'hero', '', 'class="photo"')}${wm(CAT_WM[c.id])}
+        <span class="ico">${ic(CAT_ICON[c.id], 'ph-duotone')}</span>
+        <b>${c.name}</b><small>${CAT_DESC[c.id]} · ${list.length} تجارب</small>
+        <span class="from">ابتداءً من ${omr(from)} ${ic('arrow-left')}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderChips() {
+    $('#chips').innerHTML = CATEGORIES.map(c => {
+      const n = c.id === 'all' ? EXPERIENCES.length : EXPERIENCES.filter(e => e.cat === c.id).length;
+      return `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${wm(CAT_WM[c.id])}${ic(CAT_ICON[c.id], 'ph-duotone')} ${c.name} <span class="n">${n}</span></button>`;
+    }).join('');
+    $$('.svc-tab').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
+    $$('.svc').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
+  }
+
+  /* ---------- الفلاتر ---------- */
+  const maxPrice = Math.ceil(Math.max(...EXPERIENCES.map(unit)));
+  const fCount = () => [ui.f.max && ui.f.max < maxPrice, ui.f.dur, ui.f.level, ui.f.family, ui.f.region].filter(Boolean).length;
+  function renderFilterPanel() {
+    let p = $('#fpanel');
+    if (!ui.fOpen) { p?.remove(); return; }
+    if (!p) { $('#filterbar').insertAdjacentHTML('afterend', '<div class="fpanel" id="fpanel"></div>'); p = $('#fpanel'); }
+    const regions = [...new Set(EXPERIENCES.map(e => e.region))];
+    const opt = (k, v, label, i) => `<button class="opt ${ui.f[k] === v ? 'on' : ''}" data-f="${k}" data-v="${esc(v)}">${i ? ic(i) : ''}${label}</button>`;
+    p.innerHTML = `
+      <div><h4>أقصى سعر للشخص</h4><div class="range"><input type="range" id="fMax" min="2" max="${maxPrice}" value="${ui.f.max || maxPrice}" aria-label="أقصى سعر"><b id="fMaxV">${omr(ui.f.max || maxPrice)}</b></div></div>
+      <div><h4>المدة</h4><div class="opts">${opt('dur', 'short', 'حتى 3 ساعات', 'clock')}${opt('dur', 'half', 'نصف يوم', 'sun')}${opt('dur', 'long', 'يوم أو ليلة', 'moon-stars')}</div></div>
+      <div><h4>المستوى</h4><div class="opts">${opt('level', 'سهل', 'سهل')}${opt('level', 'متوسط', 'متوسط')}${opt('level', 'صعب', 'صعب ومتقدم')}${opt('level', 'للجميع', 'للجميع')}</div></div>
+      <div><h4>أخرى</h4><div class="opts"><button class="opt ${ui.f.family ? 'on' : ''}" data-f="family">${ic('baby')} مناسب للعائلات</button></div></div>
+      <div style="grid-column:1/-1"><h4>المحافظة</h4><div class="opts">${opt('region', '', 'الكل')}${regions.map(r => opt('region', r, r)).join('')}</div></div>
+      <div class="f-foot"><button class="btn btn-ghost btn-sm" id="fReset">${ic('arrow-counter-clockwise')} إعادة الضبط</button><button class="btn btn-primary btn-sm" id="fApply">عرض ${filtered().length} تجربة</button></div>`;
+  }
+
+  function filtered() {
+    const q = ui.q.trim().toLowerCase();
+    const list = EXPERIENCES.filter(e => {
+      const F = flags(e), d = F.durH || 3;
+      if (ui.cat !== 'all' && e.cat !== ui.cat) return false;
+      if (q && !(e.title + e.en + e.region + e.desc + catName(e.cat)).toLowerCase().includes(q)) return false;
+      if (ui.f.region && e.region !== ui.f.region) return false;
+      if (ui.f.max && unit(e) > ui.f.max) return false;
+      if (ui.f.dur === 'short' && d > 3) return false;
+      if (ui.f.dur === 'half' && (d <= 3 || d > 7)) return false;
+      if (ui.f.dur === 'long' && d <= 7) return false;
+      if (ui.f.level && !(ui.f.level === 'صعب' ? /صعب|متقدم/.test(e.level) : e.level.includes(ui.f.level))) return false;
+      if (ui.f.family && !F.family) return false;
+      if (ui.date && seatsOn(e, ui.date) < ui.guests) return false;
+      return true;
+    });
+    const S = {
+      popular: (a, b) => b.reviews - a.reviews, rating: (a, b) => b.rating - a.rating || b.reviews - a.reviews,
+      priceAsc: (a, b) => unit(a) - unit(b), priceDesc: (a, b) => unit(b) - unit(a),
+      duration: (a, b) => (flags(a).durH || 3) - (flags(b).durH || 3),
+    };
+    return list.sort(S[ui.sort] || S.popular);
+  }
+
+  /* ---------- البطاقات ---------- */
+  function card(e, i) {
+    const left = e.seats - booked(e.id);
+    const F = flags(e);
+    const fav = state.favs.includes(e.id);
+    const ribbon = e.reviews > 800 ? `${ic('fire', 'ph-fill')} الأكثر حجزاً` : e.rating >= 4.9 ? `${ic('crown', 'ph-fill')} اختيار المسافرين` : F.family ? `${ic('baby', 'ph-fill')} للعائلات` : '';
+    const imgs = [e.img, ...(e.gal || [])];
+    return `<article class="card" data-id="${e.id}" style="animation-delay:${Math.min(i, 8) * 45}ms" tabindex="0" aria-label="${esc(e.title)}">
+      <div class="card-media">
+        <div class="slides">${imgs.map(k => img(k, e.fb, e.title)).join('')}</div>
+        ${imgs.length > 1 ? `<div class="dots">${imgs.map((_, j) => `<span class="${j ? '' : 'on'}"></span>`).join('')}</div>` : ''}
+        ${ribbon ? `<span class="ribbon">${ribbon}</span>` : ''}
+        <button class="fav ${fav ? 'on' : ''}" data-fav="${e.id}" aria-label="${fav ? 'إزالة من' : 'أضف إلى'} المفضلة">${ic('heart', fav ? 'ph-fill' : 'ph')}</button>
+        ${left <= 5 ? `<span class="urgency">${ic('lightning', 'ph-fill')} تبقّى ${Math.max(left, 0)} مقاعد</span>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-top"><span class="cat">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} · ${e.region}</span><span class="rating">${ic('star', 'ph-fill')} ${e.rating} <small>(${e.reviews})</small></span></div>
+        <h3>${esc(e.title)}</h3>
+        <div class="meta"><span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span></div>
+        <div class="perks"><span class="perk">${ic('shield-check')} إلغاء مجاني</span>${F.pick ? `<span class="perk blue">${ic('jeep')} نقل متاح</span>` : `<span class="perk blue">${ic('lightning')} تأكيد فوري</span>`}</div>
+        <div class="price-row"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${SEASON_CATS.includes(e.cat) ? `<s>${omr(e.price)}</s>` : ''}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderGrid() {
+    const list = filtered();
+    $('#grid').innerHTML = list.length ? list.map(card).join('')
+      : `<div class="empty">${ic('binoculars', 'ph-duotone')}<h3>لا توجد تجارب بهذه المعايير</h3><p>جرّب تغيير الفلاتر أو التاريخ.</p><button class="btn btn-outline" data-clear>مسح كل الفلاتر</button></div>`;
+    const bits = [`${list.length} تجربة`];
+    if (ui.q) bits.push(`تطابق "${esc(ui.q)}"`);
+    if (ui.date) bits.push(`متاحة ${nice(ui.date, { day: 'numeric', month: 'long' })} لـ ${ui.guests} أشخاص`);
+    $('#resultNote').innerHTML = bits.join(' · ') + (ui.q || ui.date || fCount() ? ` · <button class="linkbtn" data-clear>مسح الفلاتر</button>` : '');
+    $('#expTitle').textContent = ui.cat === 'all' ? 'اختر مغامرتك القادمة' : `تجارب ${catName(ui.cat)} في عُمان`;
+    const n = fCount(); $('#filterCount').hidden = !n; $('#filterCount').textContent = n;
+    if (ui.view === 'map') renderMap(list);
+  }
+
+  /* =========================================================
+     خريطة عُمان
+     ========================================================= */
+  const K = 10, LON0 = 51.6, LAT0 = 26.7;
+  const P = (lon, lat) => [((lon - LON0) * K).toFixed(2), ((LAT0 - lat) * K).toFixed(2)];
+  const path = pts => 'M' + pts.map(([a, b]) => P(a, b).join(' ')).join('L') + 'Z';
+  const mapBase = () => `
+    <path class="land" d="${path(OMAN_SHAPE)}"/><path class="land" d="${path(MUSANDAM_SHAPE)}"/>
+    <ellipse class="land" cx="${P(58.8, 20.45)[0]}" cy="${P(58.8, 20.45)[1]}" rx="1.4" ry="3.4" transform="rotate(20 ${P(58.8, 20.45).join(' ')})"/>
+    ${CITIES.map(([n, lo, la]) => { const [x, y] = P(lo, la); return `<circle class="city-dot" cx="${x}" cy="${y}" r=".45"/><text class="city" x="${x}" y="${(+y + 2.4).toFixed(2)}" text-anchor="middle">${n}</text>`; }).join('')}`;
+
+  function renderMap(list) {
+    const placed = [];
+    const pins = list.map(e => {
+      let [x, y] = P(e.coords[1], e.coords[0]).map(Number);
+      while (placed.some(([a, b]) => Math.abs(a - x) < 9.5 && Math.abs(b - y) < 3.8)) y += 4;
+      placed.push([x, y]);
+      const label = omr(unit(e));
+      const w = 2 + label.length * .82;
+      return `<g class="pin ${ui.mapSel === e.id ? 'on' : ''}" data-pin="${e.id}" tabindex="0" role="button" aria-label="${esc(e.title)}">
+        <rect x="${(x - w / 2).toFixed(2)}" y="${(y - 1.8).toFixed(2)}" width="${w.toFixed(2)}" height="3.6" rx="1.8"/>
+        <text x="${x}" y="${(y + .5).toFixed(2)}" text-anchor="middle">${label}</text></g>`;
+    }).join('');
+    $('#mapCanvas').innerHTML = `<svg viewBox="-4 -2 92 108" preserveAspectRatio="xMidYMid meet" role="img" aria-label="خريطة التجارب في سلطنة عُمان">${mapBase()}${pins}</svg>
+      <div class="map-legend">${ic('cursor-click')} اضغط على السعر لعرض التجربة</div>`;
+    $('#mapSide').innerHTML = list.map(e => `<div class="mrow ${ui.mapSel === e.id ? 'on' : ''}" data-mrow="${e.id}">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${ic('star', 'ph-fill')} ${e.rating} · ${e.duration}</small><span class="price">${omr(unit(e))}</span></div></div>`).join('')
+      || '<div class="empty">لا توجد تجارب.</div>';
+  }
+
+  function setView(v) {
+    ui.view = v;
+    $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $('#grid').hidden = v !== 'grid';
+    $('#mapView').hidden = v !== 'map';
+    renderGrid();
+  }
+
+  /* =========================================================
+     سكك: شوهدت مؤخراً + الموسم
+     ========================================================= */
+  const mini = (e, i, tag = '') => `<div class="mini" data-open="${e.id}" style="animation-delay:${i * 50}ms">${img(e.img, e.fb, e.title)}${wm(CAT_WM[e.cat])}${tag}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · من ${omr(unit(e))}</small></div></div>`;
+  function renderRecent() {
+    const list = state.recent.map(byId).filter(Boolean);
+    $('#recentSec').hidden = !list.length;
+    $('#recentRail').innerHTML = list.map((e, i) => mini(e, i)).join('');
+  }
+  function renderSeason() {
+    const nowM = new Date().getMonth() + 1;
+    $('#monthName').textContent = MONTHS[ui.month - 1];
+    $('#months').innerHTML = MONTHS.map((m, i) => `<button data-m="${i + 1}" class="${ui.month === i + 1 ? 'on' : ''} ${nowM === i + 1 ? 'now' : ''}">${m}</button>`).join('');
+    const all12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const list = EXPERIENCES.filter(e => (SEASONS[e.id] || all12).includes(ui.month))
+      .sort((a, b) => (SEASONS[a.id] || all12).length - (SEASONS[b.id] || all12).length || b.rating - a.rating).slice(0, 10);
+    $('#seasonRow').innerHTML = list.map((e, i) => mini(e, i, (SEASONS[e.id] || all12).length <= 7 ? `<span class="tagx">${ic('sun', 'ph-fill')} موسمه الآن</span>` : '')).join('');
+  }
+
+  /* =========================================================
+     المسارات
+     ========================================================= */
+  function renderRoutes() {
+    $('#routesWrap').innerHTML = ROUTES.map(r => {
+      const stops = r.stops.map(byId);
+      const full = stops.reduce((s, e) => s + unit(e), 0);
+      const price = full * (1 - ROUTE_RATE);
+      return `<article class="route">
+        <div class="route-cover">${img(r.img, 'hero', r.title)}<h3>${r.title}</h3><span class="save">وفّر ${omr(full - price)}</span></div>
+        <div class="route-body">
+          <p>${r.desc}</p>
+          <ol class="stops">${stops.map(e => `<li data-open="${e.id}"><span class="num">${ic(CAT_ICON[e.cat], 'ph-duotone')}</span><div><b>${esc(e.title)}</b><small>${e.duration}</small></div></li>`).join('')}</ol>
+          <div class="route-stats"><div><b>${r.days}</b><span>المدة</span></div><div><b>${stops.length}</b><span>محطات</span></div><div><b>${omr(price)}</b><span>للشخص</span></div></div>
+          <button class="btn btn-primary btn-block" data-route="${r.id}">${wm('path')}${ic('path')} احجز المسار كاملاً</button>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  /* =========================================================
+     دليل الهايكنج
+     ========================================================= */
+  const diffCls = d => d.includes('شديد') ? 'd-xhard' : d.includes('صعب') ? 'd-hard' : d.includes('متوسط') ? 'd-mid' : 'd-easy';
+  const diffIco = d => d.includes('شديد') || d.includes('صعب') ? 'mountains' : d.includes('متوسط') ? 'person-simple-hike' : 'plant';
+  function renderTrails() {
+    const q = ui.trailQ.trim().toLowerCase(), D = ui.trailD;
+    const match = ([n, , d], g) => (!q || n.toLowerCase().includes(q) || g.includes(q)) &&
+      (!D || (D === 'صعب' ? d.includes('صعب') : D === 'سهل' ? d.startsWith('سهل') : d.includes(D)));
+    const rowsOf = g => TRAILS[g].map(s => s.split('|')).filter(r => match(r, g));
+    const govs = Object.keys(TRAILS);
+    const total = govs.reduce((s, g) => s + rowsOf(g).length, 0);
+    $('#govTabs').innerHTML = [`<button data-gov="الكل" class="${ui.gov === 'الكل' ? 'on' : ''}">الكل<span>${total}</span></button>`]
+      .concat(govs.map(g => `<button data-gov="${g}" class="${ui.gov === g ? 'on' : ''}">${g}<span>${rowsOf(g).length}</span></button>`)).join('');
+    const rows = (ui.gov === 'الكل' ? govs : [ui.gov]).flatMap(g => rowsOf(g).map(r => [...r, g]));
+    $('#trailsWrap').innerHTML = rows.length ? rows.map(([n, km, d, g], i) => `
+      <div class="trail" style="animation-delay:${Math.min(i, 12) * 25}ms">${wm(diffIco(d))}
+        <span class="t-ico ${diffCls(d)}">${ic(diffIco(d), 'ph-duotone')}</span>
+        <b>${esc(n)}</b>
+        <button class="btn btn-outline btn-sm guide-btn" data-guide="${esc(n)}">${ic('user-circle-check')} مرشد</button>
+        <div class="t-meta"><span>${ic('map-pin')} ${g}</span><span>${ic('ruler')} ${km}</span><span class="diff ${diffCls(d)}">${d}</span></div>
+      </div>`).join('') : `<div class="empty">${ic('path', 'ph-duotone')}<p>لا توجد مسارات مطابقة.</p></div>`;
+  }
+
+  /* =========================================================
+     جواز المستكشف
+     ========================================================= */
+  const FIVE = ['camping', 'diving', 'hiking', 'museums', 'events'];
+  function earned() {
+    const cats = new Set(state.bookings.map(b => byId(b.expId)?.cat));
+    const regions = new Set(state.bookings.map(b => byId(b.expId)?.region));
+    const out = FIVE.filter(c => cats.has(c));
+    if (state.bookings.some(b => b.route)) out.push('route');
+    if (regions.size >= 3) out.push('regions3');
+    if (FIVE.every(c => cats.has(c))) out.push('all5');
+    return out;
+  }
+  const BADGE_ICO = { camping: 'tent', diving: 'fish', hiking: 'mountains', museums: 'bank', events: 'ticket', route: 'path', regions3: 'map-trifold', all5: 'crown' };
+  const LVL_ICO = ['compass', 'backpack', 'waves', 'mountains', 'crown'];
+  function renderPassport() {
+    const p = points(), li = levelIdx(p), next = LEVELS[li + 1];
+    $('#points').textContent = p.toLocaleString(LOC);
+    $('#levelName').textContent = LEVELS[li].name;
+    $('#avatarLvl').textContent = li + 1;
+    const pct = next ? ((p - LEVELS[li].min) / (next.min - LEVELS[li].min)) * 100 : 100;
+    requestAnimationFrame(() => { $('#progressBar').style.width = pct + '%'; });
+    $('#nextLevel').textContent = next ? `تبقّى ${(next.min - p).toLocaleString(LOC)} نقطة للوصول إلى "${next.name}"` : 'وصلت إلى أعلى مستوى. أنت سندباد عُمان!';
+    const got = earned();
+    $('#ppTrips').textContent = state.bookings.length;
+    $('#ppRegions').textContent = new Set(state.bookings.map(b => byId(b.expId)?.region).filter(Boolean)).size;
+    $('#ppBadges').textContent = got.length;
+    $('#levels').innerHTML = LEVELS.map((l, i) => `<div class="lvl ${i < li ? 'got' : ''} ${i === li ? 'cur' : ''}">${ic(LVL_ICO[i], 'ph-duotone')}<b>${l.name}</b>${PERKS[i] ? `خصم ${Math.round(PERKS[i] * 100)}%` : 'البداية'}<br><small>${l.min.toLocaleString(LOC)} نقطة</small></div>`).join('');
+    $('#badges').innerHTML = BADGES.map(b => `<div class="badge ${got.includes(b.id) ? 'got' : ''}"><div class="stamp">${ic(BADGE_ICO[b.id], 'ph-duotone')}</div><b>${b.name}</b><small>${got.includes(b.id) ? 'تم الحصول عليها' : b.desc}</small></div>`).join('');
+  }
+
+  /* ---------- أسئلة شائعة عامة ---------- */
+  const FAQ_MAIN = [
+    ['هل الخدمة متاحة خارج سلطنة عُمان؟', 'لا. منصة استكشف عُمان تقدم تجارب داخل السلطنة فقط، مع شركاء ومرشدين محليين مرخّصين.'],
+    ['كيف يعمل "احجز الآن وادفع لاحقاً"؟', 'تثبّت مكانك بدون دفع مسبق، وتدفع قبل الموعد أو عند نقطة التجمع حسب الخيار الذي تختاره.'],
+    ['هل يمكنني إلغاء الحجز؟', 'نعم، الإلغاء مجاني حتى 24 ساعة قبل الموعد من صفحة "حجوزاتي".'],
+    ['كيف أستخدم تذكرتي؟', 'تظهر تذكرتك برمز QR في "حجوزاتي". أظهرها للمرشد أو عند البوابة.'],
+    ['ما هو جواز المستكشف؟', 'برنامج ولاء: كل ريال تنفقه = 10 نقاط. كلما ارتفع مستواك حصلت على خصم أكبر تلقائياً على حجوزاتك القادمة.'],
+  ];
+  const faqHTML = list => list.map(([q, a]) => `<details><summary>${esc(q)} ${ic('plus')}</summary><p>${esc(a)}</p></details>`).join('');
+
+  /* =========================================================
+     صفحة التجربة
+     ========================================================= */
+  let cur = null, bk = null, ck = null, rvStars = 5;
+  const sheet = {
+    open() { $('#sheet').classList.add('open'); $('#sheet').setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; },
+    close() { $('#sheet').classList.remove('open'); $('#sheet').setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; },
+  };
+  const LOGO = (cls = '') => `<svg class="cp-logo ${cls}" viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg>`;
+  const backBtn = () => `<button class="back-btn" data-back aria-label="رجوع">${ic('arrow-right', 'ph-bold')}<span>رجوع</span></button>`;
+  const top = (title, tools) => `<div class="sheet-top">${backBtn()}
+    <span class="t">${LOGO('sm')}<span>${esc(title)}</span></span>
+    ${tools && cur ? `<button class="icon-btn soft" data-share="${cur.id}" aria-label="مشاركة">${ic('share-network')}</button><button class="icon-btn soft" data-fav="${cur.id}" aria-label="المفضلة">${ic('heart', state.favs.includes(cur.id) ? 'ph-fill' : 'ph')}</button>` : ''}
+    <button class="icon-btn soft" data-close aria-label="إغلاق والعودة للرئيسية">${ic('x')}</button></div>`;
+
+  function locCard(e) {
+    const [x, y] = P(e.coords[1], e.coords[0]);
+    return `<div class="loc"><svg viewBox="${+x - 22} ${+y - 14} 44 28" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${mapBase()}
+      <circle cx="${x}" cy="${y}" r="3" fill="rgba(242,107,56,.3)"><animate attributeName="r" values="1.5;4;1.5" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="1.1" fill="#f26b38" stroke="#fff" stroke-width=".35"/></svg>
+      <b>${esc(e.meet.split('،')[0])}</b><small>${e.region} · <span dir="ltr">${e.coords[0].toFixed(3)}°N, ${e.coords[1].toFixed(3)}°E</span></small>
+      <div class="btns"><a class="btn btn-glass btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${e.coords[0]},${e.coords[1]}" target="_blank" rel="noopener">${ic('navigation-arrow')} الاتجاهات</a><a class="btn btn-glass btn-sm" href="https://www.openstreetmap.org/?mlat=${e.coords[0]}&mlon=${e.coords[1]}#map=12/${e.coords[0]}/${e.coords[1]}" target="_blank" rel="noopener">${ic('map-trifold')} الخريطة</a></div></div>`;
+  }
+
+  /* =========================================================
+     التنقل بين الصفحات: زر الرجوع + زر رجوع الجوال/المتصفح
+     ========================================================= */
+  const views = [];
+  let histOK = true, curD = 0;
+  try { history.replaceState({ d: 0 }, ''); } catch { histOK = false; }
+
+  function show(v) {
+    if (v.t === 'drawer') { sheet.close(); renderDrawer(v.mode); return; }
+    closeDrawer(); sheet.open();
+    if (v.t === 'detail') { cur = byId(v.id); bk = v.bk; ck = null; renderDetail(); }
+    else if (v.t === 'ck') { cur = v.cur; ck = v.ck; renderCheckout(); }
+    else if (v.t === 'auth') renderAuth(v);
+    else if (v.t === 'profile') renderProfile();
+    else if (v.t === 'done') { ck = null; $('#sheetCard').innerHTML = v.html; drawQR($('#sheetCard')); }
+    $('#sheetCard').scrollTop = v.y || 0;
+  }
+  function go(v) {
+    const topV = views.at(-1);
+    if (topV && topV.t !== 'drawer') topV.y = $('#sheetCard').scrollTop;
+    views.push(v);
+    if (histOK) { try { history.pushState({ d: views.length }, ''); curD = views.length; } catch { histOK = false; } }
+    show(v);
+  }
+  function popViews(n) {
+    while (n-- > 0 && views.length) views.pop();
+    if (views.length) show(views.at(-1)); else hideAll();
+  }
+  function hideAll() { views.length = 0; sheet.close(); closeDrawer(); ck = null; }
+  /* زر الرجوع داخل الصفحة */
+  function uiBack() {
+    const v = views.at(-1);
+    if (v?.t === 'ck' && v.ck.step === 2) { v.ck.step = 1; renderCheckout(); $('#sheetCard').scrollTop = 0; return; }
+    if (histOK && curD > 0) history.back(); else popViews(1);
+  }
+  /* إغلاق كل الصفحات والعودة للرئيسية */
+  function closeAll() {
+    if (histOK && curD > 0) history.go(-curD); else hideAll();
+  }
+  addEventListener('popstate', ev => {
+    const d = ev.state?.d ?? 0;
+    if (d < curD) popViews(curD - d);
+    curD = d;
+  });
+
+  function openDetail(id) {
+    const e = byId(id); if (!e) return;
+    state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 8); save();
+    const firstOpen = () => { const t = new Date(); for (let i = 0; i < 30; i++) { const s = iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); if (seatsOn(e, s) > 0) return s; } return today(); };
+    const wanted = ui.date && seatsOn(e, ui.date) > 0 ? ui.date : firstOpen();
+    const b = { date: wanted, time: e.times[0], adults: Math.min(ui.guests || 2, Math.max(1, seatsOn(e, wanted))), kids: 0, tier: tiersOf(e)[0].id, addons: [] };
+    go({ t: 'detail', id, bk: b });
+    renderRecent();
+  }
+
+  function renderDetail() {
+    const e = cur, F = flags(e);
+    const gal = [e.img, ...(e.gal || [])];
+    const revs = state.reviews[e.id] || [];
+    const myAvg = revs.length ? revs.reduce((s, r) => s + r.stars, 0) / revs.length : 0;
+    const sim = EXPERIENCES.filter(x => x.id !== e.id && (x.cat === e.cat || x.region === e.region)).slice(0, 6);
+    const itin = ITINERARY[e.id] || [];
+    const tm = t => t.startsWith('+') ? (t === '+0' ? 'البداية' : `+${t.slice(1)}د`) : t;
+    rvStars = 5;
+    $('#sheetCard').innerHTML = `${top(e.title, true)}
+      <div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`)).join('')}</div>
+      <div class="d-wrap">
+        <div class="d-main">
+          <div class="d-title">
+            <div class="crumbs">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} ${ic('caret-left')} ${e.region}</div>
+            <h2>${esc(e.title)}</h2>
+            <p class="en">${esc(e.en)}</p>
+            <div class="row"><span class="rating">${ic('star', 'ph-fill')} ${e.rating} <small>(${e.reviews} تقييم)</small></span><span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span><span>${ic('translate')} العربية، English</span></div>
+          </div>
+          <div class="feat">
+            <div>${ic('shield-check', 'ph-duotone')}<span><b>إلغاء مجاني</b><small>حتى 24 ساعة قبل الموعد واسترداد كامل</small></span></div>
+            <div>${ic('wallet', 'ph-duotone')}<span><b>احجز الآن وادفع لاحقاً</b><small>ثبّت مكانك بدون دفع مسبق</small></span></div>
+            <div>${ic('qr-code', 'ph-duotone')}<span><b>تذكرة على الجوال</b><small>رمز QR يظهر فوراً بعد الحجز</small></span></div>
+            <div>${ic(F.access ? 'wheelchair' : F.family ? 'baby' : 'seal-check', 'ph-duotone')}<span><b>${F.access ? 'مهيأ لذوي الإعاقة' : F.family ? 'مناسب للعائلات' : 'مرشد معتمد'}</b><small>${F.access ? 'القاعات مهيأة للكراسي المتحركة' : F.family ? 'سعر الطفل 50% من سعر البالغ' : 'شريك مرخّص داخل عُمان'}</small></span></div>
+          </div>
+          <p>${esc(e.desc)}</p>
+          <h3>${ic('sparkle', 'ph-duotone')} أبرز ما في التجربة</h3>
+          <ul class="ticks">${e.highlights.map(h => `<li>${ic('check-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
+          ${itin.length ? `<h3>${ic('path', 'ph-duotone')} برنامج الرحلة</h3><ol class="timeline">${itin.map(([t, a, b]) => `<li><span class="tm">${tm(t)}</span><span class="dot"></span><span><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</span></li>`).join('')}</ol>` : ''}
+          <h3>${ic('list-checks', 'ph-duotone')} يشمل السعر</h3>
+          <ul class="ticks">${e.includes.map(h => `<li>${ic('check-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
+          <h3>${ic('prohibit', 'ph-duotone')} لا يشمل</h3>
+          <ul class="ticks no">${(NOT_INCLUDED[e.cat] || []).map(h => `<li>${ic('x-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
+          <h3>${ic('backpack', 'ph-duotone')} ماذا تحضر معك</h3>
+          <ul class="ticks bring">${e.bring.map(h => `<li>${ic('dot-outline', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
+          ${F.cert ? `<div class="notice">${ic('warning', 'ph-duotone')}<span><b>متطلبات:</b> ${esc(F.cert)}</span></div>` : ''}
+          <h3>${ic('map-pin', 'ph-duotone')} نقطة التجمع</h3>
+          ${locCard(e)}
+          <p class="fine" style="justify-content:flex-start;margin-top:8px">${ic('clock')} ${esc(e.meet)} · أفضل موسم: ${esc(e.season)}</p>
+          <h3>${ic('star', 'ph-duotone')} التقييمات</h3>
+          <div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية)${revs.length ? ` · تقييم الزوار هنا: ${myAvg.toFixed(1)} من ${revs.length}` : ''}</small></div></div>
+          <div id="revList">${revs.map(r => `<div class="review"><div class="who"><span class="av">${esc((r.name || 'م')[0])}</span><span><b>${esc(r.name || 'مستكشف')}</b><br><small>${'★'.repeat(r.stars)} · ${nice(r.at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span></div><p>${esc(r.text)}</p></div>`).join('')}</div>
+          <form class="rv-form" id="rvForm"><b>شارك تجربتك</b>
+            <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="on" aria-label="${n} نجوم">${ic('star', 'ph-fill')}</button>`).join('')}</div>
+            <input class="inp" id="rvName" placeholder="اسمك (اختياري)" maxlength="40" aria-label="اسمك">
+            <textarea id="rvText" rows="3" placeholder="كيف كانت التجربة؟" maxlength="600" required aria-label="تقييمك"></textarea>
+            <button class="btn btn-outline" type="submit">${ic('paper-plane-tilt')} نشر التقييم</button></form>
+          <h3>${ic('question', 'ph-duotone')} أسئلة شائعة</h3>
+          <div class="faq">${faqHTML(FAQ[e.cat] || [])}</div>
+          ${sim.length ? `<h3>${ic('compass', 'ph-duotone')} قد يعجبك أيضاً</h3><div class="rail">${sim.map((x, i) => mini(x, i)).join('')}</div>` : ''}
+        </div>
+        <aside class="book" id="book"></aside>
+      </div>
+      <div class="mob-book"><span><span class="price" id="mobPrice"></span><br><small class="fine" style="justify-content:flex-start">${ic('shield-check', 'ph-fill')} إلغاء مجاني</small></span><button class="btn btn-sun" data-scroll-book>${wm(CAT_WM[e.cat])}اختر موعداً</button></div>`;
+    renderBook();
+  }
+
+  function renderBook() {
+    const e = cur, b = bk, F = flags(e);
+    const c = calc(e, b);
+    const left = seatsOn(e, b.date);
+    const days = Array.from({ length: 21 }, (_, i) => { const t = new Date(); return iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); });
+    const maxPax = Math.min(left, 12);
+    $('#book').innerHTML = `
+      <div class="p-head"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${SEASON_CATS.includes(e.cat) ? `<s>${omr(e.price)}</s>` : ''}</div>
+      <div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>
+      <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (SEASON_CATS.includes(e.cat) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
+      <div><span class="l">التاريخ · ${nice(b.date, { month: 'long', year: 'numeric' })}</span><div class="dates">${days.map(d => { const s = seatsOn(e, d), dt = parse(d); return `<button class="date ${d === b.date ? 'on' : ''}" data-date="${d}" ${s ? '' : 'disabled'} aria-label="${nice(d)}"><small>${DAYS[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="av-dot ${s && s <= 5 ? 'low' : ''}" ${s ? '' : 'style="visibility:hidden"'}></span></button>`; }).join('')}</div></div>
+      <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => `<button data-t="${t}" class="${t === b.time ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="pax"><span class="l" style="margin:0">المشاركون</span>
+        <div class="pax-row"><span><b>بالغون</b><small>13 سنة فأكثر</small></span><div class="stepper"><button data-pax="adults" data-d="-1" ${b.adults <= 1 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.adults}</b><button data-pax="adults" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>
+        ${F.family ? `<div class="pax-row"><span><b>أطفال</b><small>4–12 سنة · نصف السعر</small></span><div class="stepper"><button data-pax="kids" data-d="-1" ${b.kids <= 0 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.kids}</b><button data-pax="kids" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>` : ''}
+        <small style="color:${left <= 5 ? 'var(--bad)' : 'var(--ink-2)'}">${left ? `${ic('users')} متبقٍ ${left} مقاعد في هذا اليوم` : 'نفدت المقاعد في هذا اليوم'}</small>
+      </div>
+      ${(ADDONS[e.cat] || []).length ? `<div><span class="l">إضافات اختيارية</span><div class="addons">${ADDONS[e.cat].map(a => `<label class="addon"><input type="checkbox" data-addon="${a.id}" ${b.addons.includes(a.id) ? 'checked' : ''}>${ic(a.icon, 'ph-duotone')}<span>${a.name}</span><b>+${omr(a.price)}</b></label>`).join('')}</div></div>` : ''}
+      <div class="sum">
+        <div><span>${c.t.name} · ${b.adults} بالغ${b.kids ? ` + ${b.kids} طفل` : ''}</span><span>${omr(c.people)}</span></div>
+        ${c.addons ? `<div><span>الإضافات</span><span>${omr(c.addons)}</span></div>` : ''}
+        ${c.season ? `<div class="disc"><span>${ic('tag')} عرض الشتاء 15%</span><span>− ${omr(c.season)}</span></div>` : ''}
+        ${c.perk ? `<div class="disc"><span>${ic('medal')} ميزة ${LEVELS[c.lvl].name}</span><span>− ${omr(c.perk)}</span></div>` : ''}
+        <div class="total"><span>الإجمالي</span><span>${omr(c.total)}</span></div>
+      </div>
+      <button class="btn btn-sun btn-lg btn-block" id="goCheckout" ${left ? '' : 'disabled'}>${wm(CAT_WM[e.cat])}${ic('lightning', 'ph-fill')} احجز الآن</button>
+      <p class="fine">${ic('shield-check', 'ph-fill')} لن يتم خصم أي مبلغ الآن · إلغاء مجاني</p>
+      <p class="fine earn">${ic('medal', 'ph-duotone')} ستكسب ${Math.round(c.total * PTS)} نقطة</p>`;
+    const mp = $('#mobPrice'); if (mp) mp.textContent = omr(c.total);
+  }
+
+  /* =========================================================
+     الدفع (3 خطوات)
+     ========================================================= */
+  function startCheckout(list, route) {
+    const c = { step: 1, items: list, route, code: '', pay: 'later', t: Object.assign({ name: '', phone: '', email: '', notes: '' }, state.traveler) };
+    go({ t: 'ck', ck: c, cur });
+  }
+  const itemBase = it => it.route ? it.total : calc(byId(it.expId), it, '').total;
+  const ckTotals = () => {
+    const sub = ck.items.reduce((s, it) => s + itemBase(it), 0);
+    const P = ck.code && PROMOS[ck.code];
+    const promo = P ? (P.type === 'pct' ? sub * P.v : Math.min(P.v, sub)) : 0;
+    return { sub, promo, total: Math.max(0, sub - promo) };
+  };
+  function renderCheckout() {
+    const T = ckTotals();
+    const stepper = ['بياناتك', 'الدفع', 'التأكيد'].map((s, i) => `<span class="${ck.step === i + 1 ? 'on' : ck.step > i + 1 ? 'done' : ''}"><i>${ck.step > i + 1 ? '✓' : i + 1}</i><b>${s}</b></span>`).join('<hr>');
+    const items = ck.items.map(it => { const e = byId(it.expId); const t = tiersOf(e).find(x => x.id === it.tier) || tiersOf(e)[0]; return `<div class="ck-item">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${nice(it.date, { weekday: 'short', day: 'numeric', month: 'short' })} · <span dir="ltr">${it.time}</span></small><small>${t.name} · ${it.adults} بالغ${it.kids ? ` + ${it.kids} طفل` : ''}</small></div></div>`; }).join('');
+    const summary = `<aside class="panel ck-sum"><h3>${ic('receipt', 'ph-duotone')} ملخص الطلب</h3>${items}
+      <div class="sum"><div><span>المجموع${ck.route ? ' (بعد خصم المسار 10%)' : ''}</span><span>${omr(T.sub)}</span></div>${T.promo ? `<div class="disc"><span>${ic('ticket')} ${PROMOS[ck.code].label} (${ck.code})</span><span>− ${omr(T.promo)}</span></div>` : ''}<div class="total"><span>الإجمالي</span><span>${omr(T.total)}</span></div></div>
+      <p class="fine">${ic('shield-check', 'ph-fill')} إلغاء مجاني حتى 24 ساعة قبل الموعد</p></aside>`;
+    let body = '';
+    if (ck.step === 1) {
+      const t = ck.t;
+      const u = me();
+      body = `<form class="panel" id="ckForm" novalidate>${u ? `<div class="ck-login in">${ic('seal-check', 'ph-fill')}<span>تحجز باسم <b>${esc(u.name)}</b> وستُضاف النقاط إلى حسابك</span></div>` : `<div class="ck-login">${ic('user-circle', 'ph-duotone')}<span><b>لديك حساب؟</b> سجّل الدخول لتعبئة بياناتك تلقائياً وحفظ نقاطك</span><button type="button" class="btn btn-outline btn-sm" data-account-login>تسجيل الدخول</button></div>`}<h3>${ic('user-circle', 'ph-duotone')} بيانات المسافر الرئيسي</h3>
+        <div class="fgrid">
+          <div class="f"><label for="ckName">الاسم الكامل *</label><input class="inp" id="ckName" autocomplete="name" value="${esc(t.name)}" required><span class="err" id="eName"></span></div>
+          <div class="f"><label for="ckPhone">رقم الجوال (عُمان) *</label><div class="phone"><span>+968</span><input class="inp" id="ckPhone" inputmode="tel" autocomplete="tel-national" maxlength="8" value="${esc(t.phone)}" dir="ltr" placeholder="9XXXXXXX"></div><span class="err" id="ePhone"></span></div>
+          <div class="f" style="grid-column:1/-1"><label for="ckEmail">البريد الإلكتروني (اختياري)</label><input class="inp" id="ckEmail" type="email" autocomplete="email" value="${esc(t.email)}" dir="ltr"><span class="err" id="eEmail"></span></div>
+          <div class="f" style="grid-column:1/-1"><label for="ckNotes">طلبات خاصة</label><textarea id="ckNotes" rows="2" placeholder="حساسية طعام، احتياجات خاصة…">${esc(t.notes)}</textarea></div>
+        </div>
+        <p class="fine" style="justify-content:flex-start">${ic('lock-simple', 'ph-fill')} تُحفظ بياناتك على جهازك فقط في هذا النموذج.</p>
+        <div class="ck-nav"><button type="button" class="btn btn-ghost" data-back>${ic('arrow-right')} رجوع</button><button class="btn btn-sun" type="submit">${wm('wallet')}متابعة للدفع ${ic('arrow-left')}</button></div></form>`;
+    } else {
+      body = `<div class="panel"><h3>${ic('wallet', 'ph-duotone')} طريقة الدفع</h3>
+        <div class="pay">
+          <label>${wm('clock-countdown')}<input type="radio" name="pay" value="later" ${ck.pay === 'later' ? 'checked' : ''}>${ic('clock-countdown', 'ph-duotone')}<span><b>احجز الآن وادفع لاحقاً</b><small>بدون دفع مسبق، ادفع حتى 48 ساعة قبل الموعد</small></span></label>
+          <label>${wm('hand-coins')}<input type="radio" name="pay" value="onsite" ${ck.pay === 'onsite' ? 'checked' : ''}>${ic('hand-coins', 'ph-duotone')}<span><b>الدفع عند نقطة التجمع</b><small>نقداً أو بالبطاقة للمرشد</small></span></label>
+          <label class="dis">${wm('credit-card')}<input type="radio" name="pay" value="card" disabled>${ic('credit-card', 'ph-duotone')}<span><b>بطاقة بنكية</b><small>قريباً: الدفع الإلكتروني غير مفعّل في هذا النموذج</small></span></label>
+        </div>
+        <h3>${ic('ticket', 'ph-duotone')} كود الخصم</h3>
+        <div class="promo"><input class="inp" id="promoIn" placeholder="OMAN10" value="${esc(ck.code)}" maxlength="12" aria-label="كود الخصم"><button class="btn btn-outline" id="promoBtn">تطبيق</button></div>
+        <small class="fine" style="justify-content:flex-start">${ic('info')} أكواد تجريبية: OMAN10 أو WELCOME5</small>
+        <div class="ck-nav"><button class="btn btn-ghost" data-back>${ic('arrow-right')} رجوع</button><button class="btn btn-sun btn-lg" id="ckConfirm">${wm('seal-check')}${ic('seal-check', 'ph-fill')} تأكيد الحجز · ${omr(T.total)}</button></div></div>`;
+    }
+    $('#sheetCard').innerHTML = `${top('إتمام الحجز')}<div class="ck"><div class="steps">${stepper}</div><div class="ck-grid">${body}${summary}</div></div>`;
+  }
+
+  function confirmCheckout() {
+    const before = new Set(earned()), lvlBefore = levelIdx(points());
+    const T = ckTotals();
+    const ratio = T.sub ? T.total / T.sub : 1;
+    const list = ck.items.map(it => ({
+      ...it, id: Math.random().toString(36).slice(2, 8).toUpperCase(), total: itemBase(it) * ratio,
+      at: Date.now(), pay: ck.pay, name: ck.t.name, code: ck.code || undefined,
+    }));
+    state.bookings.push(...list); save();
+    const gained = Math.round(list.reduce((s, b) => s + b.total, 0) * PTS);
+    ck = null;
+    showDone(list, gained, before, lvlBefore);
+  }
+
+  const ticketHTML = b => {
+    const e = byId(b.expId);
+    const t = tiersOf(e).find(x => x.id === b.tier) || tiersOf(e)[0];
+    return `<div class="ticket"><div class="t-main"><div class="t-head">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><br><small>${t.name} · ${e.region}</small></div></div>
+      <div class="t-grid"><div><small>التاريخ</small><b>${nice(b.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b></div><div><small>الموعد</small><b dir="ltr">${b.time}</b></div>
+      <div><small>المشاركون</small><b>${b.adults}${b.kids ? ` + ${b.kids} طفل` : ''}</b></div><div><small>المبلغ</small><b>${omr(b.total)}</b></div>
+      <div style="grid-column:1/-1"><small>نقطة التجمع</small>${esc(e.meet)}</div></div></div>
+      <div class="t-qr">${LOGO('sm')}<div class="qr" data-qr="EOM-${b.id}|${e.id}|${b.date}|${b.time}">${ic('qr-code', 'ph-duotone')}</div><span class="code">EOM-${b.id}</span></div></div>`;
+  };
+  function drawQR(root) {
+    $$('[data-qr]', root).forEach(el => {
+      if (typeof QRCode === 'undefined') return;
+      el.innerHTML = '';
+      try { new QRCode(el, { text: el.dataset.qr, width: 100, height: 100, colorDark: '#062a33', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); } catch { el.innerHTML = ic('qr-code', 'ph-duotone'); }
+    });
+  }
+  const gcal = b => {
+    const e = byId(b.expId), d = b.date.replace(/-/g, ''), t = b.time.replace(':', '');
+    const [h, m] = b.time.split(':').map(Number), endH = pad(Math.min(23, h + Math.ceil(flags(e).durH || 2)));
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' — استكشف عُمان')}&dates=${d}T${t}00/${d}T${endH}${pad(m)}00&ctz=Asia/Muscat&location=${encodeURIComponent(e.meet)}&details=${encodeURIComponent('رقم الحجز: EOM-' + b.id)}`;
+  };
+
+  function showDone(list, gained, before, lvlBefore) {
+    const nb = earned().filter(x => !before.has(x));
+    const li = levelIdx(points());
+    const html = `${top('تم الحجز')}<div class="done">
+      <div class="check">${ic('check', 'ph-bold')}</div>
+      <h2>تم تأكيد حجزك!</h2>
+      <p>احتفظ بالتذكرة وأظهر رمز QR عند نقطة التجمع. استعد لمغامرة لا تُنسى في عُمان.</p>
+      <div class="tickets">${list.map(ticketHTML).join('')}</div>
+      <div class="gain">${ic('medal', 'ph-duotone')} +${gained} نقطة ${li > lvlBefore ? `· ترقّيت إلى "${LEVELS[li].name}"` : ''}</div>
+      ${nb.length ? `<p><b>شارات جديدة:</b> ${nb.map(id => BADGES.find(x => x.id === id).name).join('، ')}</p>` : ''}
+      <div class="done-actions">
+        <a class="btn btn-outline" href="${gcal(list[0])}" target="_blank" rel="noopener">${ic('calendar-plus')} أضف للتقويم</a>
+        <a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(`حجزت "${byId(list[0].expId).title}" يوم ${list[0].date} عبر استكشف عُمان`)}" target="_blank" rel="noopener">${ic('whatsapp-logo')} شارك</a>
+        <button class="btn btn-primary" data-drawer="bookings">${ic('ticket')} حجوزاتي</button>
+      </div></div>`;
+    views.length = 0; views.push({ t: 'done', html });
+    show(views[0]);
+    confetti();
+    refresh();
+  }
+
+  function bookRoute(id) {
+    const r = ROUTES.find(x => x.id === id);
+    const d0 = parse(ui.date || today());
+    cur = byId(r.stops[0]);
+    const items = r.stops.map((sid, i) => {
+      const e = byId(sid);
+      const d = new Date(d0); d.setDate(d.getDate() + Math.min(i, (parseInt(r.days) || 2) - 1));
+      return { expId: sid, date: iso(d), time: e.times[0], adults: 1, kids: 0, tier: tiersOf(e)[0].id, addons: [], total: unit(e) * (1 - ROUTE_RATE), route: r.id };
+    });
+    startCheckout(items, r.id);
+  }
+
+  /* =========================================================
+     الحساب: تسجيل الدخول وإنشاء حساب
+     (نموذج على الجهاز: لا تُحفظ كلمات المرور كنص، بل بصمة SHA-256 مع ملح)
+     ========================================================= */
+  state.users ||= []; state.session ??= null;
+  const me = () => state.users.find(u => u.id === state.session) || null;
+  const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join('');
+  const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(12)));
+  async function hashPass(pass, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pass);
+    if (crypto.subtle) return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
+    let h = 5381; for (const x of data) h = ((h * 33) ^ x) >>> 0; return 'w' + h.toString(16);
+  }
+  const okPhone = p => /^[79]\d{7}$/.test(p);
+  const okEmail = e => /^\S+@\S+\.\S+$/.test(e);
+  const okPass = p => p.length >= 8 && /[A-Za-z؀-ۿ]/.test(p) && /\d/.test(p);
+  const initial = u => (u.name || '؟').trim()[0];
+  const avatarHtml = u => u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : esc(initial(u));
+
+  /* تسجيل الدخول بحساب Google (Google Identity Services) */
+  const CFG = window.EXPLORE_OM_CONFIG || {};
+  const GCID = (CFG.googleClientId || '').trim() && (!CFG.googleOrigins || CFG.googleOrigins.includes(location.origin)) ? CFG.googleClientId.trim() : '';
+  let gisReady = null, gisInit = false;
+  const loadGIS = () => gisReady ||= new Promise((ok, no) => {
+    if (window.google?.accounts?.id) return ok();
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => (window.google?.accounts?.id ? ok() : no(new Error('gis')));
+    sc.onerror = () => { gisReady = null; no(new Error('gis')); };
+    document.head.appendChild(sc);
+  });
+  function jwtPayload(t) {
+    const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(p + '='.repeat((4 - (p.length % 4)) % 4));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+  }
+  function renderGoogleBtn(v) {
+    const slot = $('#gBtn'); if (!slot) return;
+    loadGIS().then(() => {
+      if (!gisInit) { google.accounts.id.initialize({ client_id: GCID, callback: onGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true }); gisInit = true; }
+      if (!slot.isConnected) return;
+      slot.innerHTML = '';
+      google.accounts.id.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: v.mode === 'login' ? 'signin_with' : 'signup_with', logo_alignment: 'center', locale: 'ar', width: Math.max(200, Math.min(400, slot.clientWidth || 320)) });
+    }).catch(() => { if (slot.isConnected) slot.innerHTML = `<p class="g-err">${ic('warning-circle')} تعذّر تحميل تسجيل الدخول بـ Google. تحقق من الاتصال وحاول لاحقاً.</p>`; });
+  }
+  function onGoogle(resp) {
+    let p;
+    try { p = jwtPayload(resp.credential); } catch { return toast('تعذّر قراءة بيانات Google، حاول مرة أخرى', 'warning-circle'); }
+    /* فحوصات أساسية؛ التحقق الكامل من التوقيع يحتاج خادماً */
+    const okIss = p.iss === 'accounts.google.com' || p.iss === 'https://accounts.google.com';
+    if (!okIss || p.aud !== GCID || !p.sub || (p.exp || 0) * 1000 < Date.now()) return toast('رُفض تسجيل الدخول بـ Google', 'warning-circle');
+    const email = (p.email || '').toLowerCase(), verified = p.email_verified === true || p.email_verified === 'true';
+    let u = state.users.find(x => x.google === p.sub), isNew = false;
+    if (!u && email && verified) { u = state.users.find(x => x.email === email); if (u) u.google = p.sub; }
+    if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: p.name || p.given_name || email.split('@')[0] || 'مستكشف', phone: '', email: verified ? email : '', google: p.sub, created: today() }; state.users.push(u); isNew = true; }
+    if (p.picture) u.picture = p.picture;
+    signedIn(u, isNew, authView() || {});
+  }
+  const authView = () => (views.at(-1)?.t === 'auth' ? views.at(-1) : null);
+  const openAuth = (mode = 'login', after) => go({ t: 'auth', mode, method: 'phone', step: 'form', f: { name: '', phone: '', email: '', pass: '' }, err: {}, after });
+  const openAccount = () => (me() ? go({ t: 'profile' }) : openAuth('login'));
+
+  function renderAuth(v) {
+    const login = v.mode === 'login', phone = v.method === 'phone', f = v.f, E = v.err;
+    const err = k => `<span class="err">${E[k] ? esc(E[k]) : ''}</span>`;
+    const perks = [['ticket', 'كل حجوزاتك وتذاكرك في مكان واحد'], ['medal', 'اجمع النقاط وارتقِ في جواز المستكشف'], ['gift', '50 نقطة ترحيبية فور إنشاء الحساب'], ['lightning', 'حجز أسرع ببياناتك المحفوظة']];
+    let form;
+    if (v.step === 'otp') {
+      form = `<form id="otpForm" class="auth-form" novalidate>
+        <div class="otp-head">${ic('chat-circle-dots', 'ph-duotone')}<div><b>أدخل رمز التحقق</b><small>أرسلنا رمزاً من 4 أرقام إلى <span dir="ltr">+968 ${esc(f.phone)}</span></small></div></div>
+        <div class="otp" dir="ltr">${[0, 1, 2, 3].map(i => `<input class="inp" inputmode="numeric" maxlength="1" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="الرقم ${i + 1}" data-otp="${i}">`).join('')}</div>
+        ${err('otp')}
+        <div class="notice">${ic('info', 'ph-duotone')}<span>نسخة تجريبية بدون رسائل SMS. رمزك هو <b dir="ltr">${v.code}</b></span></div>
+        <button class="btn btn-sun btn-lg btn-block" type="submit">${wm('shield-check')}${ic('shield-check', 'ph-fill')} تأكيد</button>
+        <div class="auth-links"><button type="button" class="linkbtn" data-otp-resend>${ic('arrow-clockwise')} إعادة إرسال الرمز</button><button type="button" class="linkbtn" data-otp-edit>${ic('pencil-simple')} تغيير الرقم</button></div>
+      </form>`;
+    } else {
+      form = `<div class="auth-methods" role="tablist">
+          <button type="button" class="${phone ? 'on' : ''}" data-auth-method="phone">${ic('device-mobile', 'ph-duotone')} رقم الجوال</button>
+          <button type="button" class="${phone ? '' : 'on'}" data-auth-method="email">${ic('envelope-simple', 'ph-duotone')} البريد الإلكتروني</button>
+        </div>
+        <form id="authForm" class="auth-form" novalidate>
+          ${login ? '' : `<div class="f"><label for="authName">الاسم الكامل</label><input class="inp" id="authName" autocomplete="name" value="${esc(f.name)}" placeholder="مثال: سالم البلوشي">${err('name')}</div>`}
+          ${phone ? `<div class="f"><label for="authPhone">رقم الجوال</label><div class="phone"><span>+968</span><input class="inp" id="authPhone" inputmode="tel" autocomplete="tel-national" maxlength="8" dir="ltr" placeholder="9XXXXXXX" value="${esc(f.phone)}"></div>${err('phone')}</div>`
+            : `<div class="f"><label for="authEmail">البريد الإلكتروني</label><input class="inp" id="authEmail" type="email" autocomplete="email" dir="ltr" value="${esc(f.email)}">${err('email')}</div>
+               <div class="f"><label for="authPass">كلمة المرور</label><div class="pass"><input class="inp" id="authPass" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" dir="ltr" value="${esc(f.pass)}"><button type="button" class="icon-btn soft" data-pass-toggle aria-label="إظهار كلمة المرور">${ic('eye')}</button></div>${err('pass')}
+               ${login ? `<button type="button" class="linkbtn" data-forgot>نسيت كلمة المرور؟</button>` : `<small class="hint">8 أحرف على الأقل، وتحتوي على حروف وأرقام</small>`}</div>`}
+          ${err('form')}
+          <button class="btn btn-sun btn-lg btn-block" type="submit">${wm('compass')}${phone ? `${ic('chat-circle-dots')} أرسل رمز التحقق` : login ? `${ic('sign-in')} تسجيل الدخول` : `${ic('user-plus')} إنشاء الحساب`}</button>
+        </form>
+        <div class="or"><span>أو تابع باستخدام</span></div>
+        <div class="social">${GCID ? `<div id="gBtn" class="g-slot"><span class="g-load">${ic('google-logo')} جارٍ تحميل Google…</span></div>` : `<button class="btn btn-outline" disabled>${ic('google-logo')} Google <small>قريباً</small></button>`}<button class="btn btn-outline" disabled>${ic('apple-logo', 'ph-fill')} Apple <small>قريباً</small></button></div>`;
+    }
+    $('#sheetCard').innerHTML = `${top(login ? 'تسجيل الدخول' : 'إنشاء حساب')}
+      <div class="auth">
+        <aside class="auth-art">${img('u-desert-stars', 'sharqiya', '')}
+          <div class="auth-art-in">${LOGO('xl')}<h2>استكشف عُمان معنا</h2><p>حسابك بوابتك لكل مغامرات السلطنة.</p>
+            <ul>${perks.map(([i, t]) => `<li>${ic(i, 'ph-duotone')}<span>${t}</span></li>`).join('')}</ul></div>
+        </aside>
+        <section class="auth-card">
+          <div class="auth-head">${LOGO('md')}<h2>${login ? 'مرحباً بعودتك' : 'أنشئ حسابك'}</h2><p>${login ? 'سجّل الدخول لمتابعة حجوزاتك ونقاطك' : 'دقيقة واحدة وتبدأ رحلتك في عُمان'}</p></div>
+          <div class="seg auth-tabs"><button type="button" class="${login ? 'on' : ''}" data-auth-mode="login">تسجيل الدخول</button><button type="button" class="${login ? '' : 'on'}" data-auth-mode="signup">حساب جديد</button></div>
+          ${form}
+          <p class="fine auth-note">${ic('lock-simple', 'ph-fill')} نموذج تجريبي: الحساب محفوظ على هذا الجهاز فقط، وكلمة المرور مشفّرة ولا تُحفظ كنص.</p>
+        </section>
+      </div>`;
+    if (v.step === 'otp') setTimeout(() => $('[data-otp="0"]')?.focus(), 50);
+    else if (GCID) renderGoogleBtn(v);
+  }
+
+  async function submitAuth(v) {
+    const f = v.f, E = (v.err = {});
+    const login = v.mode === 'login';
+    f.phone = f.phone.replace(/\D/g, '').replace(/^968/, '');
+    f.email = f.email.trim().toLowerCase(); f.name = f.name.trim();
+    if (!login && f.name.length < 3) E.name = 'اكتب اسمك الكامل';
+    if (v.method === 'phone') {
+      if (!okPhone(f.phone)) E.phone = 'رقم عُماني من 8 أرقام يبدأ بـ 7 أو 9';
+      const u = state.users.find(x => x.phone === f.phone);
+      if (!E.phone && login && !u) E.phone = 'لا يوجد حساب بهذا الرقم. أنشئ حساباً جديداً';
+      if (!E.phone && !login && u) E.phone = 'هذا الرقم مسجّل مسبقاً. سجّل الدخول بدلاً من ذلك';
+      if (Object.keys(E).length) return renderAuth(v);
+      v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+      v.step = 'otp'; v.tries = 0; renderAuth(v); return;
+    }
+    if (!okEmail(f.email)) E.email = 'بريد إلكتروني غير صحيح';
+    if (!login && !okPass(f.pass)) E.pass = '8 أحرف على الأقل مع حروف وأرقام';
+    if (login && !f.pass) E.pass = 'اكتب كلمة المرور';
+    const u = state.users.find(x => x.email === f.email);
+    if (!E.email && !login && u) E.email = 'هذا البريد مسجّل مسبقاً. سجّل الدخول بدلاً من ذلك';
+    if (Object.keys(E).length) return renderAuth(v);
+    if (login) {
+      if (!u || !u.hash || (await hashPass(f.pass, u.salt)) !== u.hash) { E.form = 'البريد أو كلمة المرور غير صحيحة'; f.pass = ''; return renderAuth(v); }
+      return signedIn(u, false, v);
+    }
+    const salt = newSalt();
+    const nu = { id: 'u' + newSalt().slice(0, 8), name: f.name, phone: '', email: f.email, salt, hash: await hashPass(f.pass, salt), created: today() };
+    state.users.push(nu); signedIn(nu, true, v);
+  }
+
+  function verifyOtp(v) {
+    const code = $$('[data-otp]').map(i => i.value).join('');
+    if (code !== v.code) {
+      v.tries = (v.tries || 0) + 1;
+      v.err = { otp: v.tries >= 5 ? 'محاولات كثيرة. أرسلنا رمزاً جديداً' : 'الرمز غير صحيح، حاول مرة أخرى' };
+      if (v.tries >= 5) { v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); v.tries = 0; }
+      return renderAuth(v);
+    }
+    const f = v.f;
+    let u = state.users.find(x => x.phone === f.phone), isNew = false;
+    if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: f.name, phone: f.phone, email: '', created: today() }; state.users.push(u); isNew = true; }
+    signedIn(u, isNew, v);
+  }
+
+  function signedIn(u, isNew, v) {
+    state.session = u.id;
+    state.traveler = { ...state.traveler, name: u.name || state.traveler.name || '', phone: u.phone || state.traveler.phone || '', email: u.email || state.traveler.email || '' };
+    if (isNew) state.bonus += 50;
+    save(); refresh();
+    toast(isNew ? `أهلاً ${u.name}! أضفنا 50 نقطة ترحيبية إلى جوازك` : `مرحباً بعودتك يا ${u.name}`, isNew ? 'gift' : 'hand-waving');
+    if (v.after === 'checkout') {
+      const ckv = views.findLast(x => x.t === 'ck');
+      if (ckv) Object.assign(ckv.ck.t, { name: ckv.ck.t.name || u.name, phone: ckv.ck.t.phone || u.phone, email: ckv.ck.t.email || u.email });
+      uiBack(); return;
+    }
+    views[views.length - 1] = { t: 'profile' }; show(views.at(-1));
+  }
+
+  function renderProfile(editing) {
+    const u = me(); if (!u) { views[views.length - 1] = { t: 'auth', mode: 'login', method: 'phone', step: 'form', f: { name: '', phone: '', email: '', pass: '' }, err: {} }; return show(views.at(-1)); }
+    const p = points(), li = levelIdx(p), up = state.bookings.filter(b => b.date >= today()).length;
+    const row = (attr, icon, t, s) => `<button class="pf-row" ${attr}>${ic(icon, 'ph-duotone')}<span><b>${t}</b><small>${s}</small></span>${ic('caret-left')}</button>`;
+    $('#sheetCard').innerHTML = `${top('حسابي')}
+      <div class="profile">
+        <div class="pf-cover">${LOGO('wmk')}
+          <div class="pf-av">${avatarHtml(u)}<span>${li + 1}</span></div>
+          <div><h2>${esc(u.name)}</h2>${u.google ? `<span class="pf-g">${ic('google-logo')} مرتبط بحساب Google</span>` : ''}<p dir="ltr">${u.phone ? '+968 ' + esc(u.phone) : esc(u.email)}</p><span class="pf-lvl">${ic('medal', 'ph-fill')} ${LEVELS[li].name}${PERKS[li] ? ` · خصم ${Math.round(PERKS[li] * 100)}%` : ''}</span></div>
+        </div>
+        <div class="pf-stats"><div><b>${p.toLocaleString(LOC)}</b><span>نقطة</span></div><div><b>${up}</b><span>رحلة قادمة</span></div><div><b>${state.bookings.length}</b><span>كل الحجوزات</span></div><div><b>${state.favs.length}</b><span>في المفضلة</span></div></div>
+        ${editing ? `<form class="panel" id="profileForm" novalidate><h3>${ic('pencil-simple', 'ph-duotone')} تعديل بياناتي</h3>
+            <div class="fgrid">
+              <div class="f"><label for="pfName">الاسم الكامل</label><input class="inp" id="pfName" value="${esc(u.name)}"><span class="err" id="epfName"></span></div>
+              <div class="f"><label for="pfPhone">رقم الجوال</label><div class="phone"><span>+968</span><input class="inp" id="pfPhone" inputmode="tel" maxlength="8" dir="ltr" value="${esc(u.phone)}"></div><span class="err" id="epfPhone"></span></div>
+              <div class="f" style="grid-column:1/-1"><label for="pfEmail">البريد الإلكتروني</label><input class="inp" id="pfEmail" type="email" dir="ltr" value="${esc(u.email)}"><span class="err" id="epfEmail"></span></div>
+            </div>
+            <div class="ck-nav"><button type="button" class="btn btn-ghost" data-pf-cancel>إلغاء</button><button class="btn btn-primary" type="submit">${ic('check')} حفظ</button></div></form>` : ''}
+        <div class="pf-list">
+          ${row('data-drawer="bookings"', 'ticket', 'حجوزاتي وتذاكري', up ? `${up} رحلة قادمة` : 'لا توجد رحلات قادمة')}
+          ${row('data-drawer="favs"', 'heart', 'المفضلة', `${state.favs.length} تجربة محفوظة`)}
+          ${row('data-go-passport', 'identification-badge', 'جواز المستكشف', `${LEVELS[li].name} · ${p.toLocaleString(LOC)} نقطة`)}
+          ${editing ? '' : row('data-pf-edit', 'user-gear', 'تعديل بياناتي', 'الاسم، الجوال، البريد')}
+          ${row('data-drawer="about"', 'info', 'عن المنصة', 'استكشف عُمان · داخل السلطنة فقط')}
+        </div>
+        <button class="btn btn-outline btn-block pf-out" data-signout>${ic('sign-out')} تسجيل الخروج</button>
+        <p class="fine">عضو منذ ${nice(u.created, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      </div>`;
+  }
+
+  function renderAccountBtn() {
+    const u = me(), li = levelIdx(points());
+    $('#passportBtn').innerHTML = `${u ? (u.picture ? avatarHtml(u) : `<b class="ini">${esc(initial(u))}</b>`) : ic('user', 'ph-duotone')}<span id="avatarLvl">${li + 1}</span>`;
+    $('#passportBtn').setAttribute('aria-label', u ? `حسابي: ${u.name}` : 'تسجيل الدخول');
+    $('#passportBtn').classList.toggle('in', !!u);
+  }
+
+  /* =========================================================
+     الدرج الجانبي
+     ========================================================= */
+  let dTab = 'up';
+  const openDrawer = mode => go({ t: 'drawer', mode });
+  function renderDrawer(mode) {
+    const body = $('#drawerBody'), foot = $('#drawerFoot');
+    foot.innerHTML = '';
+    if (mode === 'bookings') {
+      $('#drawerTitle').textContent = 'حجوزاتي';
+      const t = today();
+      const all = [...state.bookings].sort((a, b) => a.date.localeCompare(b.date));
+      const list = all.filter(b => dTab === 'up' ? b.date >= t : b.date < t);
+      body.innerHTML = `<div class="seg" style="width:100%;margin-bottom:14px"><button style="flex:1;justify-content:center" class="${dTab === 'up' ? 'on' : ''}" data-dtab="up">القادمة (${all.filter(b => b.date >= t).length})</button><button style="flex:1;justify-content:center" class="${dTab === 'past' ? 'on' : ''}" data-dtab="past">السابقة (${all.filter(b => b.date < t).length})</button></div>` +
+        (list.length ? list.map(b => { const e = byId(b.expId); if (!e) return ''; return `<div class="bk">${img(e.img, e.fb, e.title)}<div>
+          <b>${esc(e.title)}</b><small>${nice(b.date)} · <span dir="ltr">${b.time}</span></small>
+          <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>
+          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
+        </div></div>`; }).join('') : `<div class="empty-d">${ic(dTab === 'up' ? 'compass' : 'clock-counter-clockwise', 'ph-duotone')}<h3>${dTab === 'up' ? 'لا توجد رحلات قادمة' : 'لا توجد رحلات سابقة'}</h3><p>مغامرتك القادمة في عُمان بانتظارك.</p><a href="#experiences" class="btn btn-sun" data-close>${ic('compass')} استكشف التجارب</a></div>`);
+      if (all.length) foot.innerHTML = `<span>إجمالي الحجوزات</span><span>${omr(all.reduce((s, b) => s + b.total, 0))}</span>`;
+    } else if (mode === 'favs') {
+      $('#drawerTitle').textContent = 'المفضلة';
+      const list = state.favs.map(byId).filter(Boolean);
+      body.innerHTML = list.length ? list.map(e => `<div class="bk" data-open="${e.id}" style="cursor:pointer">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${ic('star', 'ph-fill')} ${e.rating} · ${e.duration}</small><div class="row"><b>${omr(unit(e))}</b><span class="linkbtn">احجز ${ic('arrow-left')}</span></div></div></div>`).join('')
+        : `<div class="empty-d">${ic('heart', 'ph-duotone')}<h3>قائمة المفضلة فارغة</h3><p>اضغط على القلب في أي تجربة لحفظها هنا.</p></div>`;
+    } else if (mode === 'credits') {
+      $('#drawerTitle').textContent = 'حقوق الصور';
+      body.innerHTML = `<p style="color:var(--ink-2)">صور من Wikimedia Commons منشورة بتراخيص حرّة. شكراً للمصوّرين:</p>` +
+        Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => c.page).map(c => `<div class="credit-row"><a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title.replace('File:', ''))}</a><br>${esc(c.artist || '—')} · ${esc(c.license)}</div>`).join('') +
+        `<h4 style="margin:20px 0 6px;color:var(--deep)">صور أضافها صاحب المنصة</h4><div class="notice">${ic('info', 'ph-duotone')}<span>يجب التأكد من حقوق استخدام هذه الصور قبل إطلاق المنصة للعامة.</span></div>` +
+        Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => !c.page).map(c => `<div class="credit-row">${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}</div>`).join('');
+    } else if (mode === 'about') {
+      $('#drawerTitle').textContent = 'عن المنصة';
+      body.innerHTML = `<p><b>استكشف عُمان</b> منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط.</p><p style="color:var(--ink-2)">مستوحاة من أفضل الممارسات في منصات التجارب العالمية: البحث الذكي، عرض الخريطة، الباقات والإضافات، الدفع اللاحق، التذاكر الرقمية، وبرنامج الولاء.</p><div class="notice">${ic('info', 'ph-duotone')}<span>هذا نموذج تفاعلي. الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية، ولا يتم أي دفع فعلي.</span></div>`;
+    } else if (mode.startsWith('ticket:')) {
+      const b = state.bookings.find(x => x.id === mode.slice(7)); if (!b) return;
+      $('#drawerTitle').textContent = 'تذكرتك';
+      body.innerHTML = `<div class="tickets">${ticketHTML(b)}</div><div class="done-actions"><a class="btn btn-outline btn-sm" href="${gcal(b)}" target="_blank" rel="noopener">${ic('calendar-plus')} أضف للتقويم</a><a class="btn btn-outline btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${byId(b.expId).coords.join(',')}" target="_blank" rel="noopener">${ic('navigation-arrow')} الاتجاهات</a><button class="btn btn-ghost btn-sm" data-drawer="bookings">${ic('arrow-right')} كل الحجوزات</button></div>`;
+      drawQR(body);
+    }
+    $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false');
+    $('#drawerBody').scrollTop = 0;
+  }
+  const closeDrawer = () => { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); };
+
+  /* ---------- إشعار واحتفال ---------- */
+  let toastT;
+  function toast(msg, icon = 'check-circle') {
+    const t = $('#toast'); t.innerHTML = `${ic(icon, 'ph-fill')}<span>${esc(msg)}</span>`; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = $('#confetti'), x = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    const col = ['#f26b38', '#d9a441', '#0b5563', '#1f8a5c', '#c43d2f', '#f3e4c6'];
+    const ps = Array.from({ length: 170 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 17, vy: Math.random() * -15 - 4, s: 4 + Math.random() * 6, c: col[Math.random() * col.length | 0], r: Math.random() * 6 }));
+    let f = 0;
+    (function draw() {
+      x.clearRect(0, 0, c.width, c.height);
+      ps.forEach(p => { p.vy += .45; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); x.restore(); });
+      if (++f < 150) requestAnimationFrame(draw); else x.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+  /* نصيحة اليوم (بدل الأسماء الوهمية) */
+  function tipOfDay() {
+    const el = $('#tipLine'); if (!el) return;
+    let i = new Date().getDate() % TIPS.length;
+    const show = () => { el.innerHTML = `${ic('lightbulb', 'ph-duotone')} ${esc(TIPS[i])}`; i = (i + 1) % TIPS.length; };
+    show(); setInterval(show, 8000);
+  }
+
+  function refresh() {
+    $('#bookingCount').textContent = state.bookings.length;
+    $('#favCount').textContent = state.favs.length;
+    $('#favCount').hidden = !state.favs.length;
+    $('#favBtn').classList.toggle('has', state.favs.length > 0);
+    renderGrid(); renderPassport(); renderSeason(); renderRecent(); renderAccountBtn();
+  }
+
+  function clearFilters() {
+    ui.q = ''; ui.date = ''; ui.f = blankF();
+    $('#sQuery').value = ''; $('#sDate').value = '';
+    renderFilterPanel(); renderGrid();
+  }
+  const goExp = () => $('#experiences').scrollIntoView({ behavior: 'smooth' });
+
+  /* =========================================================
+     الأحداث
+     ========================================================= */
+  function bind() {
+    const onScroll = () => { $('#topbar').classList.toggle('solid', scrollY > 60); $('#toTop').hidden = scrollY < 700; };
+    $('#toTop').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    $('#miniSearch').addEventListener('click', () => { scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('#sQuery').focus(), 500); });
+    $('#bookingsBtn').addEventListener('click', () => openDrawer('bookings'));
+    $('#favBtn').addEventListener('click', () => openDrawer('favs'));
+    $('#passportBtn').addEventListener('click', openAccount);
+    $('#sortBy').addEventListener('change', e => { ui.sort = e.target.value; renderGrid(); });
+    $('#filterBtn').addEventListener('click', () => { ui.fOpen = !ui.fOpen; renderFilterPanel(); });
+    $('#trailSearch').addEventListener('input', e => { ui.trailQ = e.target.value; renderTrails(); });
+
+    const q = $('#sQuery');
+    q.addEventListener('input', () => suggest(q.value));
+    q.addEventListener('focus', () => q.value && suggest(q.value));
+    q.addEventListener('keydown', ev => {
+      const items = $$('#suggest button');
+      if (!items.length) return;
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sugIdx = (sugIdx + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((b, i) => b.classList.toggle('hl', i === sugIdx)); }
+      if (ev.key === 'Enter' && sugIdx >= 0) { ev.preventDefault(); items[sugIdx].click(); }
+    });
+    $('#searchForm').addEventListener('submit', ev => {
+      ev.preventDefault();
+      ui.q = q.value.trim(); ui.date = $('#sDate').value;
+      $('#suggest').classList.remove('open');
+      renderChips(); renderGrid(); goExp();
+    });
+
+    document.addEventListener('input', ev => {
+      if (ev.target.id === 'fMax') { ui.f.max = +ev.target.value; $('#fMaxV').textContent = omr(ui.f.max); renderGrid(); $('#fApply').textContent = `عرض ${filtered().length} تجربة`; }
+      const av = authView(), am = { authName: 'name', authPhone: 'phone', authEmail: 'email', authPass: 'pass' };
+      if (av && am[ev.target.id]) av.f[am[ev.target.id]] = ev.target.value;
+      const o = ev.target.closest('[data-otp]');
+      if (o) {
+        const digits = o.value.replace(/\D/g, '');
+        const all = $$('[data-otp]');
+        if (digits.length > 1) { digits.slice(0, 4).split('').forEach((d, i) => { if (all[i]) all[i].value = d; }); all[Math.min(digits.length, 4) - 1]?.focus(); if (digits.length >= 4) $('#otpForm').requestSubmit(); return; }
+        o.value = digits;
+        if (digits) { const nx = all[+o.dataset.otp + 1]; if (nx) nx.focus(); else $('#otpForm').requestSubmit(); }
+      }
+      const map = { ckName: 'name', ckPhone: 'phone', ckEmail: 'email', ckNotes: 'notes' };
+      if (ck && map[ev.target.id]) ck.t[map[ev.target.id]] = ev.target.value;
+    });
+    document.addEventListener('change', ev => {
+      const a = ev.target.closest('[data-addon]');
+      if (a) { const id = a.dataset.addon; bk.addons = a.checked ? [...bk.addons, id] : bk.addons.filter(x => x !== id); renderBook(); return; }
+      if (ev.target.name === 'pay' && ck) ck.pay = ev.target.value;
+    });
+    document.addEventListener('submit', ev => {
+      if (ev.target.id === 'ckForm') {
+        ev.preventDefault();
+        const t = ck.t; let ok = true;
+        const set = (id, m) => { $('#' + id).textContent = m; if (m) ok = false; };
+        set('eName', t.name.trim().length >= 3 ? '' : 'اكتب اسمك الكامل');
+        set('ePhone', /^[79]\d{7}$/.test(t.phone.trim()) ? '' : 'رقم عُماني من 8 أرقام يبدأ بـ 7 أو 9');
+        set('eEmail', !t.email || /^\S+@\S+\.\S+$/.test(t.email) ? '' : 'بريد إلكتروني غير صحيح');
+        if (!ok) return;
+        state.traveler = { ...t }; save();
+        ck.step = 2; renderCheckout(); $('#sheetCard').scrollTop = 0;
+      }
+      if (ev.target.id === 'authForm') { ev.preventDefault(); submitAuth(authView()); return; }
+      if (ev.target.id === 'otpForm') { ev.preventDefault(); verifyOtp(authView()); return; }
+      if (ev.target.id === 'profileForm') {
+        ev.preventDefault();
+        const u = me(), n = $('#pfName').value.trim(), ph = $('#pfPhone').value.replace(/\D/g, ''), em = $('#pfEmail').value.trim().toLowerCase();
+        let ok = true; const set = (id, m) => { $('#' + id).textContent = m; if (m) ok = false; };
+        set('epfName', n.length >= 3 ? '' : 'اكتب اسمك الكامل');
+        set('epfPhone', ph && !okPhone(ph) ? 'رقم عُماني من 8 أرقام' : ph && state.users.some(x => x.id !== u.id && x.phone === ph) ? 'الرقم مستخدم في حساب آخر' : '');
+        set('epfEmail', em && !okEmail(em) ? 'بريد غير صحيح' : em && state.users.some(x => x.id !== u.id && x.email === em) ? 'البريد مستخدم في حساب آخر' : '');
+        if (ok && !ph && !em) set('epfPhone', 'أبقِ الجوال أو البريد على الأقل');
+        if (!ok) return;
+        Object.assign(u, { name: n, phone: ph, email: em }); state.traveler = { ...state.traveler, name: n, phone: ph, email: em };
+        save(); renderAccountBtn(); renderProfile(); toast('حُفظت بياناتك'); return;
+      }
+      if (ev.target.id === 'rvForm') {
+        ev.preventDefault();
+        const text = $('#rvText').value.trim(); if (!text) return;
+        (state.reviews[cur.id] ||= []).unshift({ name: $('#rvName').value.trim(), stars: rvStars, text, at: today() }); save();
+        renderDetail(); toast('شكراً! نُشر تقييمك');
+      }
+    });
+
+    document.addEventListener('click', ev => {
+      const t = ev.target;
+      if (!t.closest('.where')) $('#suggest').classList.remove('open');
+
+      /* الحساب */
+      if (t.closest('[data-account]')) { ev.preventDefault(); openAccount(); return; }
+      if (t.closest('[data-account-login]')) { openAuth('login', 'checkout'); return; }
+      const amode = t.closest('[data-auth-mode]');
+      if (amode) { const v = authView(); v.mode = amode.dataset.authMode; v.err = {}; v.step = 'form'; renderAuth(v); return; }
+      const amt = t.closest('[data-auth-method]');
+      if (amt) { const v = authView(); v.method = amt.dataset.authMethod; v.err = {}; renderAuth(v); return; }
+      const pt = t.closest('[data-pass-toggle]');
+      if (pt) { const i = $('#authPass'); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; pt.innerHTML = ic(vis ? 'eye-slash' : 'eye'); pt.setAttribute('aria-label', vis ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); return; }
+      if (t.closest('[data-forgot]')) { const v = authView(); v.method = 'phone'; v.err = {}; renderAuth(v); toast('سجّل الدخول برقم جوالك وسنرسل لك رمز تحقق', 'device-mobile'); return; }
+      if (t.closest('[data-otp-resend]')) { const v = authView(); v.code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); v.tries = 0; v.err = {}; renderAuth(v); toast('أرسلنا رمزاً جديداً', 'chat-circle-dots'); return; }
+      if (t.closest('[data-otp-edit]')) { const v = authView(); v.step = 'form'; v.err = {}; renderAuth(v); return; }
+      if (t.closest('[data-pf-edit]')) { renderProfile(true); $('#pfName')?.focus(); return; }
+      if (t.closest('[data-pf-cancel]')) { renderProfile(); return; }
+      if (t.closest('[data-go-passport]')) { closeAll(); setTimeout(() => $('#passport').scrollIntoView({ behavior: 'smooth' }), 150); return; }
+      const so = t.closest('[data-signout]');
+      if (so) {
+        if (!so.dataset.sure) { so.dataset.sure = 1; so.innerHTML = ic('warning') + ' اضغط مرة أخرى لتأكيد الخروج'; setTimeout(() => { if (so.isConnected) { delete so.dataset.sure; so.innerHTML = ic('sign-out') + ' تسجيل الخروج'; } }, 3000); return; }
+        const n = me()?.name; if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect(); state.session = null; state.traveler = {}; save(); refresh(); closeAll(); toast('إلى اللقاء' + (n ? ' يا ' + n : '') + '! سُجّل خروجك', 'sign-out'); return;
+      }
+
+      const fav = t.closest('[data-fav]');
+      if (fav) {
+        ev.stopPropagation();
+        const id = fav.dataset.fav, i = state.favs.indexOf(id);
+        if (i >= 0) state.favs.splice(i, 1); else state.favs.push(id);
+        save(); toast(i >= 0 ? 'أُزيلت من المفضلة' : 'أُضيفت إلى المفضلة', 'heart');
+        $$(`[data-fav="${id}"]`).forEach(f => { f.classList.toggle('on', i < 0); f.innerHTML = ic('heart', i < 0 ? 'ph-fill' : 'ph'); f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); });
+        $('#favCount').textContent = state.favs.length; $('#favCount').hidden = !state.favs.length; $('#favBtn').classList.toggle('has', state.favs.length > 0);
+        return;
+      }
+      const svc = t.closest('[data-svc]');
+      if (svc) { ui.cat = svc.dataset.svc; renderChips(); renderGrid(); if (svc.classList.contains('svc')) goExp(); return; }
+      const chip = t.closest('[data-cat]');
+      if (chip) { ui.cat = chip.dataset.cat; renderChips(); renderGrid(); return; }
+      const sg = t.closest('[data-sg]');
+      if (sg) { ui.guests = Math.max(1, Math.min(12, ui.guests + +sg.dataset.sg)); $('#sGuests').textContent = ui.guests; return; }
+      const reg = t.closest('[data-region]');
+      if (reg) { ui.f.region = reg.dataset.region; $('#sQuery').value = ''; ui.q = ''; $('#suggest').classList.remove('open'); renderGrid(); goExp(); return; }
+      const tr = t.closest('[data-trail]');
+      if (tr) { ui.trailQ = tr.dataset.trail; $('#trailSearch').value = ui.trailQ; ui.gov = 'الكل'; $('#suggest').classList.remove('open'); renderTrails(); $('#trails').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (t.closest('[data-clear]')) { clearFilters(); return; }
+      const f = t.closest('[data-f]');
+      if (f) { const k = f.dataset.f; ui.f[k] = k === 'family' ? !ui.f.family : (ui.f[k] === f.dataset.v ? '' : f.dataset.v); renderFilterPanel(); renderGrid(); return; }
+      if (t.closest('#fReset')) { ui.f = blankF(); renderFilterPanel(); renderGrid(); return; }
+      if (t.closest('#fApply')) { ui.fOpen = false; renderFilterPanel(); return; }
+      const v = t.closest('[data-view]');
+      if (v) { setView(v.dataset.view); return; }
+      if (t.closest('[data-tab="map"]')) { ev.preventDefault(); setView('map'); goExp(); return; }
+      const pin = t.closest('[data-pin]');
+      if (pin) { ui.mapSel = pin.dataset.pin; renderMap(filtered()); $(`[data-mrow="${ui.mapSel}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); return; }
+      const mrow = t.closest('[data-mrow]');
+      if (mrow) { openDetail(mrow.dataset.mrow); return; }
+      const cardEl = t.closest('.card[data-id]');
+      if (cardEl) { openDetail(cardEl.dataset.id); return; }
+      const op = t.closest('[data-open]');
+      if (op) { $('#suggest').classList.remove('open'); openDetail(op.dataset.open); return; }
+      const m = t.closest('[data-m]');
+      if (m) { ui.month = +m.dataset.m; renderSeason(); return; }
+      const gv = t.closest('[data-gov]');
+      if (gv) { ui.gov = gv.dataset.gov; renderTrails(); return; }
+      const df = t.closest('#diffFilter [data-d]');
+      if (df) { ui.trailD = df.dataset.d; $$('#diffFilter button').forEach(x => x.classList.toggle('on', x === df)); renderTrails(); return; }
+      const route = t.closest('[data-route]');
+      if (route) { bookRoute(route.dataset.route); return; }
+
+      /* صفحة التجربة */
+      const tier = t.closest('[data-tier]');
+      if (tier) { bk.tier = tier.dataset.tier; renderBook(); return; }
+      const dt = t.closest('[data-date]');
+      if (dt) { bk.date = dt.dataset.date; const L = seatsOn(cur, bk.date); while (bk.adults + bk.kids > L && bk.kids) bk.kids--; bk.adults = Math.max(1, Math.min(bk.adults, L)); renderBook(); return; }
+      const sl = t.closest('[data-t]');
+      if (sl) { bk.time = sl.dataset.t; renderBook(); return; }
+      const px = t.closest('[data-pax]');
+      if (px) { const k = px.dataset.pax; bk[k] = Math.max(k === 'adults' ? 1 : 0, bk[k] + +px.dataset.d); renderBook(); return; }
+      const star = t.closest('[data-star]');
+      if (star) { rvStars = +star.dataset.star; $$('#starPick button').forEach(b => b.classList.toggle('on', +b.dataset.star <= rvStars)); return; }
+      if (t.closest('[data-scroll-book]')) { $('#book').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (t.closest('#goCheckout')) { startCheckout([{ expId: cur.id, ...bk, addons: [...bk.addons] }]); return; }
+      const back = t.closest('[data-back]');
+      if (back) { uiBack(); return; }
+      const cs = t.closest('[data-ckstep]');
+      if (cs) { ck.step = +cs.dataset.ckstep; renderCheckout(); return; }
+      if (t.closest('#promoBtn')) {
+        const code = $('#promoIn').value.trim().toUpperCase();
+        if (PROMOS[code]) { ck.code = code; toast(`تم تطبيق ${PROMOS[code].label}`, 'ticket'); } else { ck.code = ''; toast('كود الخصم غير صحيح', 'warning'); }
+        renderCheckout(); return;
+      }
+      if (t.closest('#ckConfirm')) { confirmCheckout(); return; }
+      const sh = t.closest('[data-share]');
+      if (sh) {
+        const e = byId(sh.dataset.share);
+        const text = `${e.title}: ${e.tagline} (استكشف عُمان)`;
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('نُسخ وصف التجربة للمشاركة', 'copy')).catch(() => toast(text, 'share-network'));
+        else toast(text, 'share-network');
+        return;
+      }
+
+      /* الدرج */
+      const dtab = t.closest('[data-dtab]');
+      if (dtab) { dTab = dtab.dataset.dtab; renderDrawer('bookings'); return; }
+      const tk = t.closest('[data-ticket]');
+      if (tk) { openDrawer('ticket:' + tk.dataset.ticket); return; }
+      const cancel = t.closest('[data-cancel]');
+      if (cancel) {
+        if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} اضغط للتأكيد`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} إلغاء`; } }, 3000); return; }
+        state.bookings = state.bookings.filter(b => b.id !== cancel.dataset.cancel); save();
+        refresh(); renderDrawer('bookings'); toast('أُلغي الحجز. لن يُخصم أي مبلغ'); return;
+      }
+      const dr = t.closest('[data-drawer]');
+      if (dr) { ev.preventDefault(); openDrawer(dr.dataset.drawer); return; }
+      const guide = t.closest('[data-guide]');
+      if (guide) { toast(`استلمنا طلب مرشد لمسار "${guide.dataset.guide}". سنتواصل معك خلال 24 ساعة`, 'user-circle-check'); return; }
+      const cl = t.closest('[data-close]');
+      if (cl) {
+        const href = cl.getAttribute('href');
+        if (href?.startsWith('#')) { ev.preventDefault(); setTimeout(() => $(href)?.scrollIntoView({ behavior: 'smooth' }), 150); }
+        closeAll();
+      }
+    });
+
+    /* نقاط شرائح صور البطاقات */
+    document.addEventListener('scroll', ev => {
+      const s = ev.target; if (!s.classList?.contains('slides')) return;
+      const i = Math.round(Math.abs(s.scrollLeft) / s.clientWidth);
+      $$('.dots span', s.parentElement).forEach((d, j) => d.classList.toggle('on', i === j));
+    }, true);
+
+    document.addEventListener('keydown', ev => {
+      const ot = ev.target.closest?.('[data-otp]');
+      if (ot && ev.key === 'Backspace' && !ot.value) $$('[data-otp]')[+ot.dataset.otp - 1]?.focus();
+      if (ev.key === 'Escape') { $('#suggest').classList.remove('open'); if (views.length) uiBack(); }
+      if (ev.key === 'Enter' && ev.target.matches('.card[data-id], [data-pin]')) openDetail(ev.target.dataset.id || ev.target.dataset.pin);
+    });
+  }
+
+  /* ---------- البدء ---------- */
+  initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
+  $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
+  bind(); refresh(); tipOfDay();
+}
