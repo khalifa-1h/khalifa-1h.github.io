@@ -1,5 +1,5 @@
 /* Explore OM — عامل الخدمة: تشغيل بدون إنترنت وتحميل أسرع */
-const VERSION = 'eom-v2';
+const VERSION = 'eom-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'credits.js', 'config.js', 'privacy.html', '404.html',
   'manifest.webmanifest', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/img/hero.jpg'];
 /* مصادر خارجية ثابتة يمكن حفظها (الخطوط والأيقونات ومكتبة QR) — لا نحفظ أبداً طلبات تسجيل الدخول */
@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
   }
   // ملفات التطبيق: الشبكة أولاً (أحدث نسخة دائماً) ثم المحفوظ عند انقطاع الإنترنت
   if (same) {
-    e.respondWith(fetch(req).then(r => put(req, r.clone()) && r)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => put(req, r.clone()) && r)
       .catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
