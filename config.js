@@ -22,5 +22,7 @@ window.EXPLORE_OM_CONFIG = {
   // اجعلها true بعد ربط حساب الفوترة في Firebase لتُرسل رسائل SMS حقيقية
   smsLive: false,
   smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
-  cloudOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173']
+  cloudOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
+  // رابط Google Apps Script (/exec) الذي يرسل بريداً لمزوّد الخدمة عند كل حجز أو إلغاء؛ اتركه فارغاً لإيقاف البريد
+  bookingMailHook: 'https://script.google.com/macros/s/AKfycbzBDiGheQHAFO9pU3n1arIYiiX6EzZM34RyulQGviyY0GEUfxUbRC7XAFLwNcGSzElqtg/exec'
 };

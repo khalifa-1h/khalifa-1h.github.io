@@ -1021,9 +1021,18 @@
       list.forEach(b => batch.set(db.collection('bookings').doc(b.id), bookingDoc(b, u.uid)));
       await batch.commit();
       list.forEach(b => { b.sync = 'ok'; b.status ||= 'confirmed'; });
+      list.forEach(b => mailProvider(b.id, 'new', u));
       if (u.isAnonymous) state.anonUid = u.uid;
       save(); watchBookings(u.uid);
     } catch (e) { console.warn('booking sync', e?.code); save(); }
+  }
+  /* بريد لمزوّد الخدمة: نرسل رقم الحجز ورمز الدخول فقط، والخادم يقرأ الحجز من Firestore بنفسه */
+  async function mailProvider(id, type, u) {
+    const hook = (CFG.bookingMailHook || '').trim(); if (!hook) return;
+    try {
+      const token = await (u || firebase.auth().currentUser)?.getIdToken(); if (!token) return;
+      await fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id, type, token }), keepalive: true });
+    } catch (e) { console.warn('provider mail', e); }
   }
   const retryBookings = () => cloudBook(state.bookings.filter(b => b.sync === 'pending'));
   addEventListener('online', retryBookings);
@@ -1523,7 +1532,7 @@
       if (cancel) {
         if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} اضغط للتأكيد`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} إلغاء`; } }, 3000); return; }
         const cb = state.bookings.find(b => b.id === cancel.dataset.cancel);
-        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) firebase.firestore().collection('bookings').doc(cb.id).update({ status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(e => console.warn('cancel sync', e?.code));
+        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) firebase.firestore().collection('bookings').doc(cb.id).update({ status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).then(() => mailProvider(cb.id, 'cancel')).catch(e => console.warn('cancel sync', e?.code));
         state.bookings = state.bookings.filter(b => b.id !== cancel.dataset.cancel); save();
         refresh(); renderDrawer('bookings'); toast('أُلغي الحجز. لن يُخصم أي مبلغ'); return;
       }

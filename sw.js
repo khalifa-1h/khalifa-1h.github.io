@@ -1,5 +1,5 @@
 /* Explore OM — عامل الخدمة: تشغيل بدون إنترنت وتحميل أسرع */
-const VERSION = 'eom-v5';
+const VERSION = 'eom-v6';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'credits.js', 'config.js', 'privacy.html', '404.html',
   'manifest.webmanifest', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/img/hero.jpg'];
 /* مصادر خارجية ثابتة يمكن حفظها (الخطوط والأيقونات ومكتبة QR) — لا نحفظ أبداً طلبات تسجيل الدخول */
