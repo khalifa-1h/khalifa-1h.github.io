@@ -813,8 +813,12 @@
   async function sendSms(v) {
     const auth = await loadFB();
     if (!fbVerifier) { fbVerifier = new firebase.auth.RecaptchaVerifier(fbHost(), { size: 'invisible' }); await fbVerifier.render(); }
-    try { v.conf = await auth.signInWithPhoneNumber('+968' + v.f.phone, fbVerifier); }
+    // إن أغلق المستخدم نافذة «لست روبوتاً» لا يرجع Firebase بأي نتيجة، فننهي الانتظار بعد مدة
+    let timer;
+    const stuck = new Promise((_, no) => { timer = setTimeout(() => no({ code: 'app/captcha-timeout' }), 90000); });
+    try { v.conf = await Promise.race([auth.signInWithPhoneNumber('+968' + v.f.phone, fbVerifier), stuck]); }
     catch (e) { try { fbVerifier.clear(); } catch {} fbVerifier = null; fbHost().innerHTML = ''; throw e; }
+    finally { clearTimeout(timer); }
   }
   const SMS_ERR = {
     'auth/invalid-phone-number': 'رقم الجوال غير صحيح',
@@ -825,7 +829,10 @@
     'auth/captcha-check-failed': 'فشل التحقق الأمني، حاول مرة أخرى',
     'auth/network-request-failed': 'تعذّر الاتصال بالإنترنت',
     'auth/operation-not-allowed': 'إرسال الرسائل غير مفعّل لهذه المنطقة بعد',
-    'auth/billing-not-enabled': 'خدمة الرسائل غير مفعّلة بعد'
+    'auth/billing-not-enabled': 'خدمة الرسائل غير مفعّلة بعد',
+    'auth/invalid-app-credential': 'فشل التحقق الأمني، حدّث الصفحة وحاول مرة أخرى',
+    'auth/error-code:-39': 'تعذّر إيصال الرسالة لهذا الرقم الآن. جرّب لاحقاً أو استخدم طريقة أخرى',
+    'app/captcha-timeout': 'لم يكتمل التحقق «لست روبوتاً». اضغط «أرسل رمز التحقق» مرة أخرى وأكمل اختيار الصور'
   };
   const smsErr = e => SMS_ERR[e?.code] || 'تعذّر إرسال الرمز، حاول لاحقاً أو استخدم طريقة أخرى';
 
