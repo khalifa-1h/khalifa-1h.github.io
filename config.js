@@ -10,7 +10,8 @@
    appleOrigins: العناوين التي يظهر فيها زر Apple.
    firebase: إعدادات تطبيق الويب من Firebase Console لإرسال رموز SMS حقيقية (فارغ = رمز تجريبي يظهر على الشاشة).
    هذه القيم عامة بطبيعتها وليست أسراراً؛ الحماية تكون بقائمة النطاقات المسموح بها في Firebase وبتقييد الرسائل لعُمان.
-   smsOrigins: العناوين التي تُرسل منها رسائل SMS حقيقية. */
+   smsOrigins: العناوين التي تُرسل منها رسائل SMS حقيقية.
+   cloudOrigins: العناوين التي تُحفظ فيها الحسابات والحجوزات في السحابة (Firestore)؛ في غيرها تبقى على الجهاز فقط. */
 window.EXPLORE_OM_CONFIG = {
   googleClientId: '34482299087-9edp0fkul8908q1vkv5lllh6pdeh587m.apps.googleusercontent.com',
   googleOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173', 'http://localhost'],
@@ -20,5 +21,6 @@ window.EXPLORE_OM_CONFIG = {
   firebase: { apiKey: 'AIzaSyCsuwjsrSGLgvLAtSgoK9AxQf_WaKP3W90', authDomain: 'explore-om.firebaseapp.com', projectId: 'explore-om', appId: '1:34482299087:web:6648a1c214d4678aabd7ba' },
   // اجعلها true بعد ربط حساب الفوترة في Firebase لتُرسل رسائل SMS حقيقية
   smsLive: false,
-  smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173']
+  smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
+  cloudOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173']
 };

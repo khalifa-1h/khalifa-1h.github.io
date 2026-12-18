@@ -34,7 +34,7 @@
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; }
   const state = Object.assign({ bookings: [], favs: [], bonus: 0, recent: [], reviews: {}, traveler: {} }, saved);
   state.bookings.forEach(b => { b.adults ??= b.guests || 1; b.kids ??= 0; b.tier ??= 'std'; b.addons ??= []; });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* التخزين غير متاح */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* التخزين غير متاح */ } try { cloudSave(); } catch { /* قبل تهيئة السحابة */ } };
 
   const blankF = () => ({ max: 0, dur: '', level: '', family: false, region: '' });
   const ui = {
@@ -735,6 +735,14 @@
     const okIss = p.iss === 'accounts.google.com' || p.iss === 'https://accounts.google.com';
     if (!okIss || p.aud !== GCID || !p.sub || (p.exp || 0) * 1000 < Date.now()) return toast('رُفض تسجيل الدخول بـ Google', 'warning-circle');
     const email = (p.email || '').toLowerCase(), verified = p.email_verified === true || p.email_verified === 'true';
+    if (CLOUD) {
+      /* Firebase يتحقق من توقيع رمز Google على الخادم */
+      const av = authView() || {};
+      loadFB().then(a => a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(resp.credential)))
+        .then(c => cloudSignIn(c.user, { name: p.name || p.given_name, picture: p.picture, google: true }, av))
+        .catch(e => { console.warn('google→firebase', e?.code); toast(e?.code === 'auth/network-request-failed' ? 'تعذّر الاتصال بالإنترنت' : 'تعذّر تسجيل الدخول بـ Google، حاول مرة أخرى', 'warning-circle'); });
+      return;
+    }
     let u = state.users.find(x => x.google === p.sub), isNew = false;
     if (!u && email && verified) { u = state.users.find(x => x.email === email); if (u) u.google = p.sub; }
     if (!u) { u = { id: 'u' + newSalt().slice(0, 8), name: p.name || p.given_name || email.split('@')[0] || 'مستكشف', phone: '', email: verified ? email : '', google: p.sub, created: today() }; state.users.push(u); isNew = true; }
@@ -786,7 +794,7 @@
           <div class="auth-head">${LOGO('md')}<h2>${login ? 'مرحباً بعودتك' : 'أنشئ حسابك'}</h2><p>${login ? 'سجّل الدخول لمتابعة حجوزاتك ونقاطك' : 'دقيقة واحدة وتبدأ رحلتك في عُمان'}</p></div>
           <div class="seg auth-tabs"><button type="button" class="${login ? 'on' : ''}" data-auth-mode="login">تسجيل الدخول</button><button type="button" class="${login ? '' : 'on'}" data-auth-mode="signup">حساب جديد</button></div>
           ${form}
-          <p class="fine auth-note">${ic('lock-simple', 'ph-fill')} نموذج تجريبي: الحساب محفوظ على هذا الجهاز فقط، وكلمة المرور مشفّرة ولا تُحفظ كنص.</p>
+          <p class="fine auth-note">${ic('lock-simple', 'ph-fill')} ${CLOUD ? 'حسابك محمي عبر Google Firebase، وتظهر حجوزاتك ونقاطك على أي جهاز تسجّل الدخول منه.' : 'نموذج تجريبي: الحساب محفوظ على هذا الجهاز فقط، وكلمة المرور مشفّرة ولا تُحفظ كنص.'}</p>
         </section>
       </div>`;
     if (v.step === 'otp') setTimeout(() => $('[data-otp="0"]')?.focus(), 50);
@@ -794,17 +802,25 @@
   }
 
   /* رسائل SMS حقيقية عبر Firebase Authentication (تسجيل الدخول برقم الهاتف) */
-  const FB = CFG.smsLive && CFG.firebase && CFG.firebase.apiKey && (!CFG.smsOrigins || CFG.smsOrigins.includes(location.origin)) ? CFG.firebase : null;
+  const FBCFG = CFG.firebase && CFG.firebase.apiKey ? CFG.firebase : null;
+  const FB = CFG.smsLive && FBCFG && (!CFG.smsOrigins || CFG.smsOrigins.includes(location.origin)) ? FBCFG : null;
+  /* الحسابات والحجوزات في السحابة: فقط على العناوين المسموح بها، وإلا تبقى على الجهاز */
+  const CLOUD = !!(FBCFG && (CFG.cloudOrigins || []).includes(location.origin));
   const OTP_LEN = FB ? 6 : 4;
-  let fbReady = null, fbVerifier = null;
+  let fbReady = null, fsReady = null, fbVerifier = null;
+  const FBASE = 'https://www.gstatic.com/firebasejs/10.14.1/';
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   const loadFB = () => fbReady ||= (async () => {
-    const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
-    if (!window.firebase?.auth) { await loadScript(base + 'firebase-app-compat.js'); await loadScript(base + 'firebase-auth-compat.js'); }
-    if (!firebase.apps.length) firebase.initializeApp(FB);
+    if (!window.firebase?.auth) { await loadScript(FBASE + 'firebase-app-compat.js'); await loadScript(FBASE + 'firebase-auth-compat.js'); }
+    if (!firebase.apps.length) firebase.initializeApp(FBCFG);
     firebase.auth().languageCode = 'ar';
     return firebase.auth();
   })().catch(e => { fbReady = null; throw e; });
+  const loadFS = () => fsReady ||= (async () => {
+    await loadFB();
+    if (!firebase.firestore) await loadScript(FBASE + 'firebase-firestore-compat.js');
+    return firebase.firestore();
+  })().catch(e => { fsReady = null; throw e; });
   function fbHost() {
     let el = document.getElementById('recaptchaBox');
     if (!el) { el = document.createElement('div'); el.id = 'recaptchaBox'; document.body.appendChild(el); }
@@ -836,6 +852,135 @@
   };
   const smsErr = e => SMS_ERR[e?.code] || 'تعذّر إرسال الرمز، حاول لاحقاً أو استخدم طريقة أخرى';
 
+  /* ---------- مزامنة الحساب مع السحابة (Firebase Auth + Firestore) ----------
+     مستند واحد لكل مستخدم: users/{uid} = { profile, bonus, favs, traveler, bookings, updated }
+     قواعد الأمان في Firestore تسمح لكل مستخدم بقراءة مستنده وتعديله فقط */
+  const AUTH_ERR = {
+    'auth/email-already-in-use': ['email', 'هذا البريد مسجّل مسبقاً. سجّل الدخول بدلاً من ذلك'],
+    'auth/invalid-email': ['email', 'بريد إلكتروني غير صحيح'],
+    'auth/weak-password': ['pass', '8 أحرف على الأقل مع حروف وأرقام'],
+    'auth/invalid-credential': ['form', 'البريد أو كلمة المرور غير صحيحة'],
+    'auth/invalid-login-credentials': ['form', 'البريد أو كلمة المرور غير صحيحة'],
+    'auth/wrong-password': ['form', 'البريد أو كلمة المرور غير صحيحة'],
+    'auth/user-not-found': ['form', 'البريد أو كلمة المرور غير صحيحة'],
+    'auth/user-disabled': ['form', 'هذا الحساب موقوف. تواصل مع الدعم'],
+    'auth/too-many-requests': ['form', 'محاولات كثيرة. انتظر قليلاً ثم حاول'],
+    'auth/network-request-failed': ['form', 'تعذّر الاتصال بالإنترنت']
+  };
+  const authErr = e => AUTH_ERR[e?.code] || ['form', 'تعذّر إتمام العملية، حاول مرة أخرى'];
+  const userRef = uid => firebase.firestore().collection('users').doc(uid);
+  const cloudMe = () => { const u = me(); return u && u.cloud ? u : null; };
+  const plain = o => JSON.parse(JSON.stringify(o ?? null)); // Firestore لا يقبل قيم undefined
+  let cloudUnsub = null, cloudT = null, cloudDirty = false, cloudWarned = false;
+
+  function cloudPayload(u) {
+    const { name = '', phone = '', email = '', notes = '' } = state.traveler || {};
+    return {
+      profile: plain({ name: u.name || '', phone: u.phone || '', email: u.email || '', picture: u.picture || '', created: u.created || today(), google: !!u.google, apple: !!u.apple, phoneVerified: !!u.phoneVerified }),
+      bonus: Math.max(0, Math.round(state.bonus || 0)),
+      favs: state.favs.slice(-200),
+      traveler: { name, phone, email, notes },
+      bookings: state.bookings.slice(-300).map(b => plain(b)),
+      updated: firebase.firestore.FieldValue.serverTimestamp()
+    };
+  }
+  /* يُستدعى من save(): يرفع التغييرات بعد لحظة (تجميع عدة تغييرات في كتابة واحدة) */
+  function cloudSave() {
+    if (!CLOUD || !cloudMe() || !window.firebase?.firestore) return;
+    cloudDirty = true; clearTimeout(cloudT);
+    cloudT = setTimeout(async () => {
+      const u = cloudMe(); if (!u) return;
+      try { await userRef(u.uid).set(cloudPayload(u)); cloudDirty = false; cloudWarned = false; }
+      catch (e) { console.warn('cloud save', e?.code); if (!cloudWarned) { cloudWarned = true; toast('تعذّر حفظ بياناتك في السحابة الآن، سنحاول مرة أخرى', 'cloud-slash'); } }
+    }, 700);
+  }
+  addEventListener('online', () => { if (cloudDirty) cloudSave(); });
+
+  /* متابعة المستند: أي تغيير من جهاز آخر يظهر هنا فوراً */
+  function cloudWatch(uid) {
+    cloudUnsub?.();
+    cloudUnsub = userRef(uid).onSnapshot(s => {
+      if (s.metadata.hasPendingWrites || !s.exists || cloudDirty) return;
+      const u = cloudMe(); if (!u || u.uid !== uid) return;
+      const d = s.data();
+      Object.assign(u, d.profile || {});
+      state.bookings = d.bookings || []; state.favs = d.favs || []; state.bonus = d.bonus || 0;
+      if (d.traveler) state.traveler = { ...state.traveler, ...d.traveler };
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+      refresh();
+    }, e => console.warn('cloud watch', e?.code));
+  }
+
+  /* بعد أي تسجيل دخول عبر Firebase: ندمج بيانات هذا الجهاز مع السحابة */
+  async function cloudSignIn(fu, extra, v) {
+    await loadFS();
+    const snap = await userRef(fu.uid).get();
+    const d = snap.exists ? snap.data() : null, p = d?.profile || {};
+    const id = 'fb:' + fu.uid;
+    let u = state.users.find(x => x.id === id);
+    if (!u) { u = { id, uid: fu.uid, cloud: true }; state.users.push(u); }
+    Object.assign(u, {
+      name: p.name || extra.name || fu.displayName || (fu.email || '').split('@')[0] || 'مستكشف',
+      email: p.email || (fu.email || '').toLowerCase(),
+      phone: p.phone || extra.phone || (fu.phoneNumber || '').replace(/^\+968/, ''),
+      picture: extra.picture || p.picture || fu.photoURL || '',
+      created: p.created || today(),
+      google: !!(p.google || extra.google), apple: !!(p.apple || extra.apple), phoneVerified: !!(p.phoneVerified || extra.phoneVerified)
+    });
+    if (d) {
+      const all = new Map((d.bookings || []).map(b => [b.id, b]));
+      state.bookings.forEach(b => { if (!all.has(b.id)) all.set(b.id, b); });
+      state.bookings = [...all.values()];
+      state.favs = [...new Set([...(d.favs || []), ...state.favs])];
+      state.bonus = Math.max(d.bonus || 0, state.bonus || 0);
+      if (d.traveler?.name) state.traveler = { ...state.traveler, ...d.traveler };
+    }
+    signedIn(u, !snap.exists, v); // يحفظ ويرفع إلى السحابة
+    cloudWatch(fu.uid);
+  }
+
+  /* تسجيل الخروج من حساب سحابي: بياناته تبقى في حسابه وتُمسح من هذا الجهاز */
+  function cloudSignOut() {
+    cloudUnsub?.(); cloudUnsub = null; clearTimeout(cloudT); cloudDirty = false;
+    const id = state.session;
+    state.users = state.users.filter(x => x.id !== id);
+    state.bookings = []; state.favs = []; state.bonus = 0; state.traveler = {};
+    if (window.firebase?.auth) firebase.auth().signOut().catch(() => {});
+  }
+
+  /* حذف الحساب نهائياً: المستند أولاً ثم حساب Firebase (وإن طلبت Firebase دخولاً حديثاً نعيد المستند) */
+  async function deleteAccount(btn) {
+    const u = cloudMe(); if (!u) return;
+    btn.disabled = true; btn.innerHTML = ic('hourglass') + ' جارٍ الحذف…';
+    try {
+      await loadFS(); cloudUnsub?.(); cloudUnsub = null; clearTimeout(cloudT);
+      const fu = firebase.auth().currentUser;
+      if (!fu || fu.uid !== u.uid) throw { code: 'auth/requires-recent-login' };
+      const backup = cloudPayload(u);
+      await userRef(u.uid).delete();
+      try { await fu.delete(); }
+      catch (e) { await userRef(u.uid).set(backup).catch(() => {}); cloudWatch(u.uid); throw e; }
+      cloudSignOut(); state.session = null; save(); refresh(); closeAll();
+      toast('حُذف حسابك وكل بياناته نهائياً', 'trash');
+    } catch (e) {
+      if (btn.isConnected) { btn.disabled = false; delete btn.dataset.sure; btn.innerHTML = ic('trash') + ' حذف حسابي نهائياً'; }
+      toast(e?.code === 'auth/requires-recent-login' ? 'لحمايتك: سجّل الخروج ثم الدخول مرة أخرى، ثم احذف الحساب' : 'تعذّر حذف الحساب الآن، حاول مرة أخرى', 'warning-circle');
+    }
+  }
+
+  /* عند فتح الصفحة: نتأكد أن جلسة Firebase ما زالت صالحة ونبدأ المتابعة */
+  function cloudResume() {
+    if (!CLOUD || !cloudMe()) return;
+    loadFS().then(() => {
+      const off = firebase.auth().onAuthStateChanged(fu => {
+        off();
+        const u = cloudMe(); if (!u) return;
+        if (fu && fu.uid === u.uid) { cloudWatch(fu.uid); if (cloudDirty) cloudSave(); }
+        else { cloudSignOut(); state.session = null; save(); refresh(); toast('انتهت جلستك، سجّل الدخول مرة أخرى', 'sign-in'); }
+      });
+    }).catch(() => {}); // بدون إنترنت: نبقى على النسخة المحفوظة في الجهاز
+  }
+
   async function submitAuth(v) {
     const f = v.f, E = (v.err = {});
     const login = v.mode === 'login';
@@ -857,6 +1002,16 @@
     if (!okEmail(f.email)) E.email = 'بريد إلكتروني غير صحيح';
     if (!login && !okPass(f.pass)) E.pass = '8 أحرف على الأقل مع حروف وأرقام';
     if (login && !f.pass) E.pass = 'اكتب كلمة المرور';
+    if (CLOUD) {
+      if (Object.keys(E).length) return renderAuth(v);
+      const btn = $('#authForm [type=submit]'); if (btn) { btn.disabled = true; btn.lastChild.textContent = login ? ' جارٍ تسجيل الدخول…' : ' جارٍ إنشاء الحساب…'; }
+      try {
+        const auth = await loadFB();
+        if (login) { const c = await auth.signInWithEmailAndPassword(f.email, f.pass); await cloudSignIn(c.user, {}, v); }
+        else { const c = await auth.createUserWithEmailAndPassword(f.email, f.pass); await c.user.updateProfile({ displayName: f.name }).catch(() => {}); await cloudSignIn(c.user, { name: f.name }, v); }
+      } catch (e) { const [k, m] = authErr(e); E[k] = m; if (k === 'form') f.pass = ''; renderAuth(v); }
+      return;
+    }
     const u = state.users.find(x => x.email === f.email);
     if (!E.email && !login && u) E.email = 'هذا البريد مسجّل مسبقاً. سجّل الدخول بدلاً من ذلك';
     if (Object.keys(E).length) return renderAuth(v);
@@ -874,9 +1029,15 @@
     if (FB) {
       if (code.length !== OTP_LEN) { v.err = { otp: 'أدخل الرمز كاملاً' }; return renderAuth(v); }
       if (v.busy) return; v.busy = true;
-      try { await v.conf.confirm(code); }
+      let r;
+      try { r = await v.conf.confirm(code); }
       catch (e) { v.busy = false; v.err = { otp: smsErr(e) }; return renderAuth(v); }
       v.busy = false;
+      if (CLOUD) {
+        try { await cloudSignIn(r.user, { name: v.f.name, phone: v.f.phone, phoneVerified: true }, v); }
+        catch { v.err = { otp: 'تعذّر تحميل حسابك، تحقق من الاتصال وحاول مرة أخرى' }; renderAuth(v); }
+        return;
+      }
       firebase.auth().signOut().catch(() => {});
     } else if (code !== v.code) {
       v.tries = (v.tries || 0) + 1;
@@ -932,6 +1093,7 @@
           ${row('data-drawer="about"', 'info', 'عن المنصة', 'استكشف عُمان · داخل السلطنة فقط')}
         </div>
         <button class="btn btn-outline btn-block pf-out" data-signout>${ic('sign-out')} تسجيل الخروج</button>
+        ${u.cloud ? `<button class="linkbtn bad pf-del" data-delete-account>${ic('trash')} حذف حسابي نهائياً</button>` : ''}
         <p class="fine">عضو منذ ${nice(u.created, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>`;
   }
@@ -1130,7 +1292,15 @@
       if (amt) { const v = authView(); v.method = amt.dataset.authMethod; v.err = {}; renderAuth(v); return; }
       const pt = t.closest('[data-pass-toggle]');
       if (pt) { const i = $('#authPass'); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; pt.innerHTML = ic(vis ? 'eye-slash' : 'eye'); pt.setAttribute('aria-label', vis ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); return; }
-      if (t.closest('[data-forgot]')) { const v = authView(); v.method = 'phone'; v.err = {}; renderAuth(v); toast('سجّل الدخول برقم جوالك وسنرسل لك رمز تحقق', 'device-mobile'); return; }
+      if (t.closest('[data-forgot]')) { const v = authView();
+        if (CLOUD) {
+          const em = (v.f.email || '').trim().toLowerCase();
+          if (!okEmail(em)) { v.err = { email: 'اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور؟»' }; renderAuth(v); return; }
+          loadFB().then(a => a.sendPasswordResetEmail(em)).then(() => toast('إن كان البريد مسجّلاً، سيصلك رابط لتعيين كلمة مرور جديدة', 'envelope-simple'))
+            .catch(e => { v.err = { email: authErr(e)[1] }; renderAuth(v); });
+          return;
+        }
+        v.method = 'phone'; v.err = {}; renderAuth(v); toast('سجّل الدخول برقم جوالك وسنرسل لك رمز تحقق', 'device-mobile'); return; }
       if (t.closest('[data-otp-resend]')) {
         const v = authView();
         if (FB) {
@@ -1145,10 +1315,15 @@
       if (t.closest('[data-pf-edit]')) { renderProfile(true); $('#pfName')?.focus(); return; }
       if (t.closest('[data-pf-cancel]')) { renderProfile(); return; }
       if (t.closest('[data-go-passport]')) { closeAll(); setTimeout(() => $('#passport').scrollIntoView({ behavior: 'smooth' }), 150); return; }
+      const del = t.closest('[data-delete-account]');
+      if (del) {
+        if (!del.dataset.sure) { del.dataset.sure = 1; del.innerHTML = ic('warning') + ' اضغط مرة أخرى: سيُحذف حسابك وكل حجوزاتك ونقاطك نهائياً'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.innerHTML = ic('trash') + ' حذف حسابي نهائياً'; } }, 4000); return; }
+        deleteAccount(del); return;
+      }
       const so = t.closest('[data-signout]');
       if (so) {
         if (!so.dataset.sure) { so.dataset.sure = 1; so.innerHTML = ic('warning') + ' اضغط مرة أخرى لتأكيد الخروج'; setTimeout(() => { if (so.isConnected) { delete so.dataset.sure; so.innerHTML = ic('sign-out') + ' تسجيل الخروج'; } }, 3000); return; }
-        const n = me()?.name; if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect(); state.session = null; state.traveler = {}; save(); refresh(); closeAll(); toast('إلى اللقاء' + (n ? ' يا ' + n : '') + '! سُجّل خروجك', 'sign-out'); return;
+        const n = me()?.name, wasCloud = !!cloudMe(); if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect(); if (wasCloud) cloudSignOut(); state.session = null; state.traveler = {}; save(); refresh(); closeAll(); toast('إلى اللقاء' + (n ? ' يا ' + n : '') + (wasCloud ? '! حجوزاتك محفوظة في حسابك' : '! سُجّل خروجك'), 'sign-out'); return;
       }
 
       const fav = t.closest('[data-fav]');
@@ -1269,7 +1444,7 @@
   /* ---------- البدء ---------- */
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
-  bind(); refresh(); tipOfDay();
+  bind(); refresh(); tipOfDay(); cloudResume();
 
   /* تطبيق قابل للتثبيت ويعمل بدون إنترنت (فقط على الموقع المنشور أو localhost) */
   if ('serviceWorker' in navigator && /^https:\/\/khalifa-1h\.github\.io$|^http:\/\/localhost(:\d+)?$/.test(location.origin)) {
