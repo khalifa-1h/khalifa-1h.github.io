@@ -809,6 +809,7 @@
         <h3>${ic('ticket', 'ph-duotone')} كود الخصم</h3>
         <div class="promo"><input class="inp" id="promoIn" placeholder="OMAN10" value="${esc(ck.code)}" maxlength="12" aria-label="كود الخصم"><button class="btn btn-outline" id="promoBtn">تطبيق</button></div>
         <small class="fine" style="justify-content:flex-start">${ic('info')} أكواد تجريبية: OMAN10 أو WELCOME5</small>
+        <small class="fine ck-legal" data-noi18n>${ic('scroll')} ${EN ? 'By confirming you agree to the <a href="terms.html?lang=en" target="_blank" rel="noopener">Terms of Use</a> and the <a href="refund.html?lang=en" target="_blank" rel="noopener">Cancellation Policy</a>.' : 'بتأكيد الحجز توافق على <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="refund.html" target="_blank" rel="noopener">سياسة الإلغاء والاسترداد</a>.'}</small>
         <div class="ck-nav"><button class="btn btn-ghost" data-back>${ic('arrow-right')} رجوع</button><button class="btn btn-sun btn-lg" id="ckConfirm">${wm('seal-check')}${ic('seal-check', 'ph-fill')} تأكيد الحجز · ${omr(T.total)}</button></div></div>`;
     }
     $('#sheetCard').innerHTML = `${top('إتمام الحجز')}<div class="ck"><div class="steps">${stepper}</div><div class="ck-grid">${body}${summary}</div></div>`;

@@ -541,7 +541,7 @@
         <div class="two"><label>رقم السجل التجاري <small>اختياري</small><input id="aCr" dir="ltr" maxlength="30" value="${esc(pa.cr || '')}"></label>
           <label>رقم الترخيص السياحي <small>اختياري</small><input id="aLic" dir="ltr" maxlength="40" value="${esc(pa.license || '')}"></label></div>
         <label>نبذة عن خدماتك<textarea id="aAbout" rows="3" maxlength="600" placeholder="ما التجارب التي تقدّمها؟ ومنذ متى؟">${esc(pa.about || '')}</textarea></label>
-        ${edit ? '' : `<label class="chk"><input type="checkbox" id="aOk"> أقرّ بصحة البيانات، وبأن لدي التصاريح اللازمة لتقديم تجاربي داخل سلطنة عُمان.</label>`}
+        ${edit ? '' : `<label class="chk" data-noi18n><input type="checkbox" id="aOk"> <span>${L10N.en ? 'I confirm these details are accurate, that I hold the permits needed to run my experiences in Oman, and I accept the <a href="partners.html?lang=en" target="_blank" rel="noopener">Service Provider Agreement</a>.' : 'أقرّ بصحة البيانات، وبأن لدي التصاريح اللازمة لتقديم تجاربي داخل سلطنة عُمان، وأوافق على <a href="partners.html" target="_blank" rel="noopener">اتفاقية مزوّدي الخدمة</a>.'}</span></label>`}
         <p class="err" role="alert"></p>
         <button class="btn sun" type="submit">${ic('paper-plane-tilt')} ${edit ? (pa.status === 'rejected' ? 'حفظ وإعادة الإرسال' : 'حفظ التعديلات') : 'إرسال طلب الانضمام'}</button>
         ${edit ? `<button class="btn ghost" type="button" data-recheck>${ic('arrow-right')} رجوع</button>` : ''}

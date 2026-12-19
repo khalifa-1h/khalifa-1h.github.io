@@ -879,3 +879,7 @@ html[dir="ltr"] .hero-caption { left: auto; right: clamp(16px, 4vw, 48px); }
 .rv-mine .row { display: flex; gap: 14px; }
 .rv-note { justify-content: flex-start; margin-top: 12px; }
 .rv-form small.muted { color: var(--ink-3); font-size: .78rem; }
+
+/* موافقة الشروط في الدفع */
+.ck-legal { display: block; text-align: start; margin: 14px 0 0; line-height: 1.8; }
+.ck-legal a { color: var(--sea); font-weight: 600; }
