@@ -65,19 +65,21 @@
   /* =========================================================
      الشاشات: تسجيل الدخول / غير مصرّح / اللوحة
      ========================================================= */
-  function shell(inner) {
-    $('#app').innerHTML = `<div class="gate"><div class="gate-card">${LOGO}<h1>بوابة مزوّدي الخدمة</h1>${inner}</div>
+  function shell(inner, cls = '') {
+    $('#app').innerHTML = `<div class="gate"><div class="gate-card ${cls}">${LOGO}<h1>بوابة مزوّدي الخدمة</h1>${inner}</div>
       <a class="gate-back" href="./">${ic('arrow-right')} العودة إلى استكشف عُمان</a></div>`;
   }
 
+  let signup = false;
   function renderLogin(err = '') {
-    shell(`<p class="muted">سجّل الدخول بالحساب المعتمد لدى المنصة لإدارة حجوزات تجاربك.</p>
+    shell(`<p class="muted">سجّل الدخول لإدارة تجاربك وحجوزاتك، أو لتسجيل منشأتك كمزوّد خدمة جديد.</p>
       ${GCID ? `<div id="gBtn" class="g-slot"></div><div class="or"><span>أو بالبريد</span></div>` : ''}
       <form id="loginForm" novalidate>
         <label for="lEmail">البريد الإلكتروني</label><input id="lEmail" type="email" dir="ltr" autocomplete="email" required>
-        <label for="lPass">كلمة المرور</label><input id="lPass" type="password" dir="ltr" autocomplete="current-password" required>
+        <label for="lPass">كلمة المرور${signup ? ' <small>8 أحرف على الأقل</small>' : ''}</label><input id="lPass" type="password" dir="ltr" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 1}" required>
         <p class="err" role="alert">${esc(err)}</p>
-        <button class="btn sun" type="submit">${ic('sign-in')} تسجيل الدخول</button>
+        <button class="btn sun" type="submit">${signup ? ic('user-plus') + ' إنشاء حساب مزوّد' : ic('sign-in') + ' تسجيل الدخول'}</button>
+        <button class="linkbtn swap" type="button" data-swap>${signup ? 'لديك حساب؟ سجّل الدخول' : 'مزوّد جديد؟ أنشئ حساباً بالبريد'}</button>
       </form>
       <p class="fine">${ic('lock-simple', 'ph-fill')} لا يرى المزوّد إلا حجوزات التجارب المسجّلة باسمه.</p>`);
     if (GCID) loadScript('https://accounts.google.com/gsi/client').then(() => {
@@ -90,23 +92,25 @@
   const authMsg = e => ({
     'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة', 'auth/invalid-login-credentials': 'البريد أو كلمة المرور غير صحيحة',
     'auth/wrong-password': 'البريد أو كلمة المرور غير صحيحة', 'auth/user-not-found': 'البريد أو كلمة المرور غير صحيحة',
+    'auth/email-already-in-use': 'هذا البريد مسجّل من قبل، سجّل الدخول به', 'auth/weak-password': 'كلمة المرور ضعيفة، استخدم 8 أحرف على الأقل',
+    'auth/invalid-email': 'البريد الإلكتروني غير صحيح',
     'auth/too-many-requests': 'محاولات كثيرة. انتظر قليلاً ثم حاول', 'auth/network-request-failed': 'تعذّر الاتصال بالإنترنت'
   }[e?.code] || 'تعذّر تسجيل الدخول، حاول مرة أخرى');
 
   function renderDenied() {
-    const unverified = !user.emailVerified;
-    shell(`<div class="denied">${ic('shield-warning', 'ph-duotone')}<h2>هذا الحساب غير مسجّل كمزوّد خدمة</h2>
-      <p>سجّلت الدخول باسم <b dir="ltr">${esc(user.email || 'حساب بدون بريد')}</b>.</p>
-      ${unverified ? `<p>بريدك غير مؤكَّد بعد. أكّده ثم أعد المحاولة.</p><button class="btn ghost" data-verify>${ic('envelope-simple')} أرسل رابط التأكيد</button>`
-        : `<p>إن كنت مزوّد خدمة، أرسل هذا البريد إلى إدارة المنصة لتفعيل حسابك.</p>`}
+    shell(`<div class="denied">${ic('envelope-simple', 'ph-duotone')}<h2>أكّد بريدك الإلكتروني أولاً</h2><p>أرسلنا رابط التأكيد إلى بريدك عند إنشاء الحساب.</p>
+      <p>سجّلت الدخول باسم <b dir="ltr">${esc(user.email || 'حساب بدون بريد')}</b>. افتح رابط التأكيد في بريدك، ثم اضغط «تحديث».</p>
+      <button class="btn ghost" data-verify>${ic('envelope-simple')} أرسل رابط التأكيد</button>
+      <button class="btn ghost" data-recheck>${ic('arrow-clockwise')} تحديث</button>
       <button class="btn" data-signout>${ic('sign-out')} تسجيل الخروج</button></div>`);
   }
 
+  const tabBtn = (k, icon, t, extra = '') => `<button type="button" role="tab" data-view="${k}" class="${view === k || (view === 'edit' && k === 'exps') ? 'on' : ''}">${ic(icon)} <span>${t}</span>${extra}</button>`;
   function renderDash() {
-    const exps = (prov.all ? (typeof EXPERIENCES !== 'undefined' ? EXPERIENCES : []) : (prov.exps || []).map(byId).filter(Boolean));
     $('#app').innerHTML = `
       <header class="top">
         <a class="brand" href="./" title="الموقع">${LOGO}<span><b>لوحة المزوّد</b><small>${esc(prov.name || 'استكشف عُمان')}</small></span></a>
+        ${partner?.status === 'approved' || isAdm ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
           <div class="bell-wrap"><button class="btn ghost sm bell" data-bell aria-haspopup="true" aria-expanded="false" title="التنبيهات">${ic('bell', 'ph-fill')}<b class="bell-n" id="bellN" hidden></b></button><div class="bell-pop" id="bellPop" hidden></div></div>
@@ -114,7 +118,24 @@
           <button class="btn ghost sm" data-signout title="${esc(user.email || '')}">${ic('sign-out')} <span>خروج</span></button>
         </div>
       </header>
-      <main class="wrap">
+      <main class="wrap" id="main"></main>
+      <aside class="drawer" id="drawer" aria-hidden="true"><div class="drawer-in" id="drawerIn"></div></aside>
+      <div class="scrim" id="scrim"></div>`;
+    paintView();
+  }
+
+  function paintView() {
+    $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view || (view === 'edit' && b.dataset.view === 'exps')));
+    if (view === 'exps') renderMine();
+    else if (view === 'edit') renderEditor();
+    else if (view === 'review') renderReview();
+    else { view = 'bookings'; renderBookings(); }
+    paintRevN();
+  }
+
+  function renderBookings() {
+    const exps = prov.all ? (typeof EXPERIENCES !== 'undefined' ? EXPERIENCES : []) : prov.partner ? myExps : (prov.exps || []).map(byId).filter(Boolean);
+    $('#main').innerHTML = `
         <section class="kpis" id="kpis"></section>
         <section class="row2">
           <form class="panel checkin" id="checkinForm" novalidate>
@@ -135,10 +156,7 @@
             <label class="search">${ic('magnifying-glass')}<input id="fQ" type="search" placeholder="اسم، جوال، أو رمز الحجز"></label>
           </div>
           <div id="list"></div>
-        </section>
-      </main>
-      <aside class="drawer" id="drawer" aria-hidden="true"><div class="drawer-in" id="drawerIn"></div></aside>
-      <div class="scrim" id="scrim"></div>`;
+        </section>`;
     $('#fSt').value = F.st; $('#fExp').value = F.exp; $('#fQ').value = F.q;
     paint();
   }
@@ -187,6 +205,7 @@
   }
 
   function paintList() {
+    if (!$('#list')) return;
     const list = filtered();
     if (!list.length) {
       $('#list').innerHTML = `<div class="empty">${ic('calendar-x', 'ph-duotone')}<h3>${all.length ? 'لا توجد حجوزات بهذه الشروط' : 'لا توجد حجوزات بعد'}</h3><p>${all.length ? 'غيّر الفترة أو الحالة لرؤية حجوزات أخرى.' : 'ستظهر الحجوزات الجديدة هنا فور إتمامها، دون تحديث الصفحة.'}</p></div>`;
@@ -195,10 +214,10 @@
     const groups = {}; list.forEach(b => (groups[b.date] ||= []).push(b));
     $('#list').innerHTML = Object.entries(groups).map(([d, bs]) => `
       <h3 class="day"><span>${d === today() ? 'اليوم · ' : ''}${nice(d)}</span><small>${bs.length} حجز · ${bs.filter(b => ACTIVE.includes(b.status)).reduce((s, b) => s + guests(b), 0)} ضيف</small></h3>
-      <div class="rows">${bs.map(b => { const e = byId(b.expId); return `
+      <div class="rows">${bs.map(b => { const e = findExp(b.expId); return `
         <button class="bk ${sel === b.id ? 'sel' : ''} ${N.items.some(x => x.id === b.id) ? 'unread' : ''}" data-open="${b.id}">
           <span class="tm" dir="ltr">${esc(b.time)}</span>
-          ${e ? `<img src="assets/img/${e.img}.jpg" alt="" loading="lazy">` : `<span class="noimg">${ic('compass')}</span>`}
+          ${e ? `<img src="${pic(e)}" alt="" loading="lazy">` : `<span class="noimg">${ic('compass')}</span>`}
           <span class="who"><b>${esc(b.traveler?.name || 'بدون اسم')}</b><small>${esc(b.expTitle || e?.title || b.expId)}${b.tierName ? ' · ' + esc(b.tierName) : ''}</small></span>
           <span class="g">${ic('users')} ${guests(b)}</span>
           <span class="amt">${omr(b.total || 0)}</span>
@@ -213,8 +232,8 @@
 
   function paintDrawer() {
     const b = all.find(x => x.id === sel); if (!b) return closeDrawer();
-    const e = byId(b.expId), tr = b.traveler || {}, phone = (tr.phone || '').replace(/\D/g, '');
-    const addons = (typeof ADDONS !== 'undefined' && e ? (ADDONS[e.cat] || []) : []).filter(a => (b.addons || []).includes(a.id));
+    const e = findExp(b.expId), tr = b.traveler || {}, phone = (tr.phone || '').replace(/\D/g, '');
+    const addons = (e?.addons || (typeof ADDONS !== 'undefined' && e ? (ADDONS[e.cat] || []) : [])).filter(a => (b.addons || []).includes(a.id));
     const created = b.createdAt?.toDate ? b.createdAt.toDate().toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     const act = (st, icon, label, cls = '') => `<button class="btn ${cls}" data-set="${st}">${ic(icon)} ${label}</button>`;
     let actions = '';
@@ -224,7 +243,7 @@
     else if (b.status === 'cancelled_provider') actions = act('confirmed', 'arrow-counter-clockwise', 'إعادة تفعيل الحجز', 'ghost');
     $('#drawerIn').innerHTML = `
       <div class="d-head"><button class="icon" data-close aria-label="إغلاق">${ic('x')}</button><span class="code" dir="ltr">EOM-${esc(b.id)}</span>${chip(b.status)}</div>
-      ${e ? `<img class="d-img" src="assets/img/${e.img}.jpg" alt="">` : ''}
+      ${e ? `<img class="d-img" src="${pic(e)}" alt="">` : ''}
       <h2>${esc(b.expTitle || e?.title || '')}</h2>
       <p class="muted">${esc(b.tierName || '')}${b.region ? ' · ' + esc(b.region) : ''}${b.route ? ' · ضمن مسار' : ''}</p>
       <dl class="facts">
@@ -404,7 +423,8 @@
   function subscribe() {
     unsub?.(); first = true;
     let q = db().collection('bookings');
-    if (!prov.all) q = q.where('expId', 'in', (prov.exps || ['-']).slice(0, 30));
+    if (prov.partner) q = q.where('providerUid', '==', user.uid);
+    else if (!prov.all) q = q.where('expId', 'in', (prov.exps || ['-']).slice(0, 30));
     unsub = q.onSnapshot(snap => {
       const prev = new Map(all.map(b => [b.id, b.status])), since = N.lastSeen;
       snap.docChanges().forEach(c => {
@@ -423,16 +443,445 @@
     }, e => { console.warn(e); toast('انقطع الاتصال بالحجوزات. حدّث الصفحة', 'warning-circle'); });
   }
 
+  /* =========================================================
+     الشركاء: تسجيل ذاتي ← موافقة الإدارة ← إضافة التجارب ← مراجعة ونشر
+     ========================================================= */
+  const REGIONS = ['مسقط', 'ظفار', 'مسندم', 'البريمي', 'الداخلية', 'شمال الباطنة', 'جنوب الباطنة', 'جنوب الشرقية', 'شمال الشرقية', 'الظاهرة', 'الوسطى'];
+  const GOVC = { 'مسقط': [23.59, 58.41], 'ظفار': [17.02, 54.09], 'مسندم': [26.18, 56.25], 'البريمي': [24.25, 55.79], 'الداخلية': [22.93, 57.53],
+    'شمال الباطنة': [24.35, 56.71], 'جنوب الباطنة': [23.68, 57.88], 'جنوب الشرقية': [22.57, 59.52], 'شمال الشرقية': [22.68, 58.53], 'الظاهرة': [23.23, 56.52], 'الوسطى': [19.65, 57.7] };
+  const CATS = (typeof CATEGORIES !== 'undefined' ? CATEGORIES : []).filter(c => c.id !== 'all');
+  const catName = id => (CATS.find(c => c.id === id) || {}).name || id;
+  const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const EST = { pending: ['قيد المراجعة', 'hourglass-medium', 'warn'], published: ['منشورة', 'check-circle', 'in'], rejected: ['تحتاج تعديل', 'pencil-simple-line', 'bad'], hidden: ['مخفية', 'eye-slash', 'done'],
+    approved: ['مفعّل', 'check-circle', 'in'], suspended: ['موقوف', 'prohibit', 'bad'] };
+  const echip = st => { const x = EST[st] || [st, 'circle', '']; return `<span class="st ${x[2]}">${ic(x[1], 'ph-fill')} ${x[0]}</span>`; };
+  const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const pic = e => !e ? '' : e.cover || (/^(data:|https?:)/.test(e.img || '') ? e.img : `assets/img/${e.img}.jpg`);
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  const r3 = n => Math.round(n * 1000) / 1000;
+  let partner = null, isAdm = false, view = 'bookings', myExps = [], unsubMine = null, unsubRev = [], ed = null;
+  const rev = { partners: [], exps: [], live: [], active: [] };
+  const findExp = id => byId(id) || myExps.find(x => x.id === id) || [...rev.exps, ...rev.live].find(x => x.id === id);
+
+  /* يبلّغ سكربت البريد (طلب جديد للمراجعة، أو قرار للشريك) */
+  async function mailHook(body) {
+    const hook = (CFG.bookingMailHook || '').trim(); if (!hook) return;
+    try {
+      const token = await user.getIdToken();
+      await fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token }), keepalive: true });
+    } catch (e) { console.warn('mail hook', e); }
+  }
+
+  /* من يدخل اللوحة: مزوّد معتمد قديم، أو شريك مفعّل، أو صاحب طلب، أو مستخدم جديد */
+  async function enter() {
+    unsub?.(); unsub = null; unsubMine?.(); unsubMine = null; unsubRev.forEach(f => f()); unsubRev = [];
+    all = []; sel = null; myExps = []; ed = null; view = 'bookings'; partner = null; isAdm = false; prov = null;
+    Object.keys(rev).forEach(k => { rev[k] = []; });
+    if (!user) return renderLogin();
+    try {
+      const d = user.email ? await db().collection('providers').doc(user.email.toLowerCase()).get() : null;
+      prov = d?.exists && user.emailVerified ? d.data() : null;
+    } catch { prov = null; }
+    try { const d = await db().collection('partners').doc(user.uid).get(); partner = d.exists ? d.data() : null; } catch { partner = null; }
+    if (!prov && !partner) return user.emailVerified ? renderApply() : renderDenied();
+    if (!prov && partner.status !== 'approved') return renderPartnerState();
+    if (!prov) prov = { name: partner.name, partner: true };
+    // تنبيهات اللوحة محفوظة في هذا المتصفح: لا نعرض تنبيهات حساب آخر سجّل الدخول عليه
+    if (N.uid !== user.uid) { N.items = []; N.lastSeen = Date.now(); N.uid = user.uid; saveN(); }
+    // صلاحية المراجعة تُعرف من قواعد الأمان نفسها: لا يقرأ الطلبات إلا صاحب المنصة
+    if (prov.all) { try { await db().collection('partners').where('status', '==', 'pending').limit(1).get(); isAdm = true; } catch { isAdm = false; } }
+    renderDash(); subscribe(); paintBell();
+    if (partner?.status === 'approved') watchMine();
+    if (isAdm) watchReview();
+    if (canNotify && Notification.permission === 'default' && !N.asked) { N.asked = true; saveN(); setTimeout(() => toggleBell(true), 900); }
+  }
+
+  /* ---------- طلب الانضمام ---------- */
+  function renderApply() {
+    const pa = partner || {}, edit = !!partner;
+    shell(`<p class="muted">${edit ? 'عدّل بيانات منشأتك ثم احفظ.' : 'سجّل منشأتك لتعرض تجاربك على استكشف عُمان وتستقبل حجوزاتها مباشرة. نراجع الطلب ونفعّل حسابك، ثم تضيف تجاربك بأسعارك.'}</p>
+      <form id="applyForm" class="form" novalidate>
+        <label>اسم المنشأة أو العلامة التجارية<input id="aName" maxlength="80" required value="${esc(pa.name || '')}"></label>
+        <div class="two"><label>اسم المسؤول<input id="aContact" maxlength="60" required value="${esc(pa.contact || user.displayName || '')}"></label>
+          <label>رقم الجوال<input id="aPhone" type="tel" dir="ltr" maxlength="20" required placeholder="9XXXXXXX" value="${esc(pa.phone || '')}"></label></div>
+        <label>المحافظة<select id="aRegion">${REGIONS.map(r => `<option ${r === pa.region ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+        <div class="two"><label>رقم السجل التجاري <small>اختياري</small><input id="aCr" dir="ltr" maxlength="30" value="${esc(pa.cr || '')}"></label>
+          <label>رقم الترخيص السياحي <small>اختياري</small><input id="aLic" dir="ltr" maxlength="40" value="${esc(pa.license || '')}"></label></div>
+        <label>نبذة عن خدماتك<textarea id="aAbout" rows="3" maxlength="600" placeholder="ما التجارب التي تقدّمها؟ ومنذ متى؟">${esc(pa.about || '')}</textarea></label>
+        ${edit ? '' : `<label class="chk"><input type="checkbox" id="aOk"> أقرّ بصحة البيانات، وبأن لدي التصاريح اللازمة لتقديم تجاربي داخل سلطنة عُمان.</label>`}
+        <p class="err" role="alert"></p>
+        <button class="btn sun" type="submit">${ic('paper-plane-tilt')} ${edit ? (pa.status === 'rejected' ? 'حفظ وإعادة الإرسال' : 'حفظ التعديلات') : 'إرسال طلب الانضمام'}</button>
+        ${edit ? `<button class="btn ghost" type="button" data-recheck>${ic('arrow-right')} رجوع</button>` : ''}
+      </form>
+      <p class="fine">${ic('user-circle')} <span dir="ltr">${esc(user.email || '')}</span> · <button class="linkbtn" data-signout>تسجيل الخروج</button></p>`, 'wide');
+  }
+  async function submitApply() {
+    const v = id => $('#' + id).value.trim(), err = t => { $('#applyForm .err').textContent = t; };
+    const d = { name: v('aName'), contact: v('aContact'), phone: v('aPhone').replace(/[^\d+]/g, ''), region: $('#aRegion').value, cr: v('aCr'), license: v('aLic'), about: v('aAbout') };
+    if (d.name.length < 2) return err('اكتب اسم المنشأة');
+    if (d.contact.length < 2) return err('اكتب اسم المسؤول');
+    if (d.phone.length < 8) return err('اكتب رقم جوال صحيحاً');
+    if (!partner && !$('#aOk').checked) return err('يلزم الإقرار قبل الإرسال');
+    const btn = $('#applyForm [type=submit]'); btn.disabled = true;
+    try {
+      const ref = db().collection('partners').doc(user.uid), resubmit = partner?.status === 'rejected';
+      if (partner) await ref.update({ ...d, ...(resubmit ? { status: 'pending' } : {}), updatedAt: TS() });
+      else await ref.set({ uid: user.uid, email: user.email, ...d, status: 'pending', note: '', createdAt: TS(), updatedAt: TS() });
+      if (!partner || resubmit) mailHook({ type: 'review', kind: 'partner', id: user.uid });
+      partner = (await ref.get()).data();
+      if (partner.status === 'approved') return enter();
+      renderPartnerState();
+    } catch (e) { console.warn(e); btn.disabled = false; err(e?.code === 'permission-denied' ? 'رُفض الحفظ. تأكد من أن بريدك مؤكَّد وأن الحقول صحيحة' : 'تعذّر الإرسال، تحقق من الاتصال وحاول مرة أخرى'); }
+  }
+  function renderPartnerState() {
+    const pa = partner, st = pa.status;
+    const head = { pending: ['hourglass-medium', 'طلبك قيد المراجعة'], rejected: ['pencil-simple-line', 'طلبك يحتاج إلى تعديل'], suspended: ['prohibit', 'الحساب موقوف مؤقتاً'] }[st] || ['info', 'حالة الحساب'];
+    shell(`<div class="denied">${ic(head[0], 'ph-duotone')}<h2>${head[1]}</h2>
+      <p>${st === 'pending' ? `شكراً ${esc(pa.contact)}! نراجع بيانات <b>${esc(pa.name)}</b> ونفعّل حسابك قريباً، وتصلك رسالة على بريدك عند التفعيل.`
+        : st === 'rejected' ? 'اقرأ ملاحظة الإدارة، عدّل بياناتك ثم أعد الإرسال.' : 'تواصل مع إدارة المنصة لمعرفة التفاصيل.'}</p>
+      ${pa.note ? `<p class="note">${ic('chat-text')} ${esc(pa.note)}</p>` : ''}
+      ${st !== 'suspended' ? `<button class="btn ghost" data-apply-edit>${ic('pencil-simple')} ${st === 'rejected' ? 'تعديل وإعادة الإرسال' : 'تعديل البيانات'}</button>` : ''}
+      <button class="btn ghost" data-recheck>${ic('arrow-clockwise')} تحديث الحالة</button>
+      <button class="btn" data-signout>${ic('sign-out')} تسجيل الخروج</button></div>`);
+  }
+
+  /* ---------- تجاربي ---------- */
+  function watchMine() {
+    unsubMine = db().collection('experiences').where('ownerUid', '==', user.uid).onSnapshot(sn => {
+      myExps = sn.docs.map(d => d.data()).sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
+      if (view === 'exps') renderMine(); else if (view === 'bookings' && $('#list')) renderBookings();
+    }, e => console.warn('my experiences', e));
+  }
+  function renderMine() {
+    $('#main').innerHTML = `<section class="panel">
+      <div class="ph"><h2>${ic('compass', 'ph-duotone')} تجاربي</h2>${myExps.length ? `<button class="btn sun sm" data-new-exp>${ic('plus')} إضافة تجربة</button>` : ''}</div>
+      <p class="muted">كل تجربة جديدة تراجعها إدارة المنصة قبل نشرها. تعديلاتك على التجارب المنشورة تظهر للمسافرين فوراً.</p>
+      ${myExps.length ? `<div class="ecards">${myExps.map(x => expCard(x, false)).join('')}</div>`
+        : `<div class="empty">${ic('mountains', 'ph-duotone')}<h3>لم تضف أي تجربة بعد</h3><p>أضف تجربتك الأولى بصورها وأسعارها ومواعيدها.</p><button class="btn sun" data-new-exp>${ic('plus')} أضف تجربتك الأولى</button></div>`}
+    </section>`;
+  }
+  function expCard(x, admin) {
+    const btn = (attr, icon, t, cls = 'ghost') => `<button class="btn ${cls} sm" ${attr}>${ic(icon)} ${t}</button>`;
+    let acts = '';
+    if (admin) {
+      if (x.status === 'pending') acts = btn(`data-decide="exp|${x.id}|published"`, 'check', 'نشر على الموقع', 'sun') + btn(`data-decide="exp|${x.id}|rejected"`, 'x', 'رفض مع ملاحظة');
+      else if (x.status === 'published') acts = btn(`data-decide="exp|${x.id}|hidden"`, 'eye-slash', 'إخفاء') + `<a class="btn ghost sm" href="./#exp=${x.id}" target="_blank" rel="noopener">${ic('arrow-square-out')} في الموقع</a>`;
+    } else {
+      acts = btn(`data-edit-exp="${x.id}"`, 'pencil-simple', 'تعديل');
+      if (x.status === 'published') acts += btn(`data-exp-status="${x.id}|hidden"`, 'eye-slash', 'إخفاء مؤقتاً') + `<a class="btn ghost sm" href="./#exp=${x.id}" target="_blank" rel="noopener">${ic('arrow-square-out')} في الموقع</a>`;
+      if (x.status === 'hidden') acts += x.approved ? btn(`data-exp-status="${x.id}|published"`, 'eye', 'إظهار', 'sun') : btn(`data-exp-status="${x.id}|pending"`, 'paper-plane-tilt', 'إرسال للمراجعة', 'sun');
+    }
+    const tiers = (x.tiers || []).slice(1), addons = x.addons || [];
+    return `<article class="ecard">
+      <img src="${x.cover}" alt="" loading="lazy">
+      <div class="ec-b">
+        <div class="ec-t">${echip(x.status)}<span class="muted">${esc(catName(x.cat))} · ${esc(x.region)}</span></div>
+        <h3>${esc(x.title)}</h3>
+        ${admin ? `<p class="muted">${ic('storefront')} ${esc(x.ownerName || '')}</p>` : ''}
+        <p class="muted">${omr(x.price)} للشخص · ${x.seats} مقعد لكل موعد · <span dir="ltr">${(x.times || []).join(' ، ')}</span></p>
+        ${x.reviewNote && x.status === 'rejected' ? `<p class="reason">${ic('chat-text')} ملاحظة الإدارة: ${esc(x.reviewNote)}</p>` : ''}
+        ${admin ? `<details class="more"><summary>كل التفاصيل</summary>
+          ${x.tagline ? `<p><b>${esc(x.tagline)}</b></p>` : ''}<p>${esc(x.desc)}</p>
+          <dl class="facts">
+            <div><dt>المدة</dt><dd>${esc(x.duration)}</dd></div><div><dt>المستوى</dt><dd>${esc(x.level)}</dd></div>
+            <div class="wide"><dt>أيام التشغيل</dt><dd>${(x.days || []).map(d => WD[d]).join('، ')}</dd></div>
+            <div class="wide"><dt>نقطة التجمع</dt><dd>${esc(x.meet)}</dd></div>
+            ${tiers.length ? `<div class="wide"><dt>الباقات</dt><dd>${esc(x.tiers[0].name)} ${omr(x.price)}، ${tiers.map(t => `${esc(t.name)} ${omr(r3(t.mult * x.price))}`).join('، ')}</dd></div>` : ''}
+            ${addons.length ? `<div class="wide"><dt>الإضافات</dt><dd>${addons.map(a => `${esc(a.name)} +${omr(a.price)}`).join('، ')}</dd></div>` : ''}
+            ${(x.includes || []).length ? `<div class="wide"><dt>يشمل</dt><dd>${x.includes.map(esc).join('، ')}</dd></div>` : ''}
+            ${x.family ? `<div class="wide"><dt>العائلات</dt><dd>الأطفال بنصف السعر</dd></div>` : ''}
+          </dl>
+          ${(x.gal || []).length ? `<div class="thumbs">${x.gal.map(g => `<img src="${g}" alt="">`).join('')}</div>` : ''}
+        </details>` : ''}
+        ${admin && x.status === 'pending' ? `<textarea class="dnote" rows="2" maxlength="300" placeholder="ملاحظة للشريك (مطلوبة عند الرفض)"></textarea>` : ''}
+        <div class="acts">${acts}</div>
+      </div></article>`;
+  }
+
+  /* ---------- محرّر التجربة ---------- */
+  const blankExp = () => ({ _new: true, title: '', en: '', cat: 'hiking', region: partner?.region || 'مسقط', tagline: '', desc: '', price: '', seats: 10, family: false,
+    baseName: 'التذكرة', pkgs: [], adds: [], times: ['08:00'], days: [0, 1, 2, 3, 4, 5, 6], duration: '', durH: '', level: 'سهل', season: 'طوال العام',
+    meet: '', map: '', pick: false, highlights: [], includes: [], excludes: [], bring: [], cert: '', cover: '', gal: [] });
+  function openEditor(id) {
+    const x = id && myExps.find(e => e.id === id);
+    ed = x ? { ...JSON.parse(JSON.stringify(x)), _new: false, baseName: x.tiers?.[0]?.name || 'التذكرة',
+      pkgs: (x.tiers || []).slice(1).map(t => ({ name: t.name, desc: t.desc || '', price: r3(t.mult * x.price) })),
+      adds: (x.addons || []).map(a => ({ name: a.name, price: a.price })), map: (x.coords || []).join(', ') } : blankExp();
+    view = 'edit'; paintView(); scrollTo(0, 0);
+  }
+  function syncEd() {
+    if (!ed || !$('#expForm')) return;
+    const v = id => $('#' + id).value.trim();
+    Object.assign(ed, { title: v('eTitle'), en: v('eEn'), cat: $('#eCat').value, region: $('#eRegion').value, tagline: v('eTag'), desc: v('eDesc'),
+      price: v('ePrice'), seats: v('eSeats'), family: $('#eFamily').checked, baseName: v('eBase'),
+      duration: v('eDur'), durH: v('eDurH'), level: $('#eLevel').value, season: v('eSeason'), meet: v('eMeet'), map: v('eMap'), pick: $('#ePick').checked,
+      highlights: lines(v('eHigh')), includes: lines(v('eInc')), excludes: lines(v('eExc')), bring: lines(v('eBring')), cert: v('eCert'),
+      times: $$('.eTime').map(i => i.value).filter(Boolean), days: $$('[data-day]').filter(i => i.checked).map(i => +i.dataset.day),
+      pkgs: $$('.pkg-row').map(r => ({ name: $('.pn', r).value.trim(), desc: $('.pd', r).value.trim(), price: $('.pp', r).value })),
+      adds: $$('.add-row').map(r => ({ name: $('.an', r).value.trim(), price: $('.ap', r).value })) });
+  }
+  function renderEditor() {
+    const x = ed, sel = (id, opts, val) => `<select id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    const ta = (id, label, arr, ph, hint = 'سطر لكل بند') => `<label>${label} <small>${hint}</small><textarea id="${id}" rows="3" placeholder="${ph}">${esc((arr || []).join('\n'))}</textarea></label>`;
+    $('#main').innerHTML = `<form class="panel editor" id="expForm" novalidate>
+      <div class="ph"><h2>${ic(x._new ? 'plus-circle' : 'pencil-simple', 'ph-duotone')} ${x._new ? 'تجربة جديدة' : 'تعديل: ' + esc(x.title)}</h2>${x._new ? '' : echip(x.status)}</div>
+      ${x.status === 'rejected' && x.reviewNote ? `<p class="reason">${ic('chat-text')} ملاحظة الإدارة: ${esc(x.reviewNote)}</p>` : ''}
+
+      <fieldset><legend>${ic('info')} الأساسيات</legend>
+        <label>عنوان التجربة<input id="eTitle" maxlength="80" required value="${esc(x.title)}" placeholder="مثال: رحلة غروب في وادي بني خالد"></label>
+        <div class="two"><label>الفئة${sel('eCat', CATS.map(c => [c.id, c.name]), x.cat)}</label><label>المحافظة${sel('eRegion', REGIONS.map(r => [r, r]), x.region)}</label></div>
+        <label>وصف مختصر <small>يظهر تحت العنوان</small><input id="eTag" maxlength="140" value="${esc(x.tagline)}" placeholder="جملة واحدة تشد المسافر"></label>
+        <label>الوصف الكامل<textarea id="eDesc" rows="5" maxlength="2500" placeholder="ماذا سيعيش المسافر؟ ما البرنامج؟">${esc(x.desc)}</textarea></label>
+        <label>الاسم بالإنجليزية <small>اختياري</small><input id="eEn" dir="ltr" maxlength="80" value="${esc(x.en)}"></label>
+      </fieldset>
+
+      <fieldset><legend>${ic('coins')} السعر والمقاعد</legend>
+        <div class="three"><label>السعر للشخص (ر.ع)<input id="ePrice" type="number" min="0.1" max="2000" step="0.1" dir="ltr" value="${esc(x.price)}"></label>
+          <label>المقاعد لكل موعد<input id="eSeats" type="number" min="1" max="300" step="1" dir="ltr" value="${esc(x.seats)}"></label>
+          <label>اسم الباقة الأساسية<input id="eBase" maxlength="60" value="${esc(x.baseName)}"></label></div>
+        <label class="chk"><input type="checkbox" id="eFamily" ${x.family ? 'checked' : ''}> مناسبة للعائلات (الأطفال من 4 إلى 12 سنة بنصف السعر)</label>
+        <div class="sub"><b>باقات إضافية</b> <small>اختياري، حتى 3 (مثل: خاصة، VIP)</small></div>
+        <div id="pkgRows">${x.pkgs.map((pk, i) => `<div class="x-row pkg-row"><input class="pn" maxlength="60" placeholder="اسم الباقة" value="${esc(pk.name)}"><input class="pd" maxlength="120" placeholder="وصف قصير" value="${esc(pk.desc)}"><input class="pp" type="number" min="0.1" step="0.1" dir="ltr" placeholder="السعر" value="${esc(pk.price)}"><button type="button" class="icon" data-rm-pkg="${i}" aria-label="حذف">${ic('trash')}</button></div>`).join('')}</div>
+        ${x.pkgs.length < 3 ? `<button type="button" class="btn ghost sm" data-add-pkg>${ic('plus')} باقة</button>` : ''}
+        <div class="sub"><b>إضافات اختيارية</b> <small>حتى 6 (مثل: نقل من الفندق، مصوّر)</small></div>
+        <div id="addRows">${x.adds.map((a, i) => `<div class="x-row add-row"><input class="an" maxlength="60" placeholder="اسم الإضافة" value="${esc(a.name)}"><input class="ap" type="number" min="0" step="0.1" dir="ltr" placeholder="السعر" value="${esc(a.price)}"><button type="button" class="icon" data-rm-add="${i}" aria-label="حذف">${ic('trash')}</button></div>`).join('')}</div>
+        ${x.adds.length < 6 ? `<button type="button" class="btn ghost sm" data-add-add>${ic('plus')} إضافة</button>` : ''}
+      </fieldset>
+
+      <fieldset><legend>${ic('clock')} المواعيد والمدة</legend>
+        <div class="sub"><b>مواعيد الانطلاق</b> <small>حتى 6 في اليوم</small></div>
+        <div class="times">${x.times.map((t, i) => `<span class="time"><input class="eTime" type="time" dir="ltr" value="${esc(t)}">${x.times.length > 1 ? `<button type="button" class="icon" data-rm-time="${i}" aria-label="حذف">${ic('x')}</button>` : ''}</span>`).join('')}
+          ${x.times.length < 6 ? `<button type="button" class="btn ghost sm" data-add-time>${ic('plus')} موعد</button>` : ''}</div>
+        <div class="sub"><b>أيام التشغيل</b></div>
+        <div class="days">${WD.map((d, i) => `<label class="day-chip"><input type="checkbox" data-day="${i}" ${x.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
+        <div class="three"><label>المدة كما تظهر<input id="eDur" maxlength="40" value="${esc(x.duration)}" placeholder="مثال: 4 ساعات، ليلة واحدة"></label>
+          <label>المدة بالساعات <small>للفلترة</small><input id="eDurH" type="number" min="0" max="240" step="0.5" dir="ltr" value="${esc(x.durH)}"></label>
+          <label>المستوى${sel('eLevel', [['سهل', 'سهل'], ['متوسط', 'متوسط'], ['صعب', 'صعب']], x.level)}</label></div>
+        <label>أفضل موسم<input id="eSeason" maxlength="60" value="${esc(x.season)}" placeholder="مثال: أكتوبر – أبريل"></label>
+      </fieldset>
+
+      <fieldset><legend>${ic('map-pin')} المكان</legend>
+        <label>نقطة التجمع<input id="eMeet" maxlength="200" value="${esc(x.meet)}" placeholder="مثال: موقف بداية الوادي، الساعة 7:45 صباحاً"></label>
+        <label>موقع نقطة التجمع <small>الصق رابط خرائط Google أو الإحداثيات؛ وإلا نستخدم مركز المحافظة</small><input id="eMap" dir="ltr" value="${esc(x.map)}" placeholder="https://maps.google.com/...  أو  22.95, 57.53"></label>
+        <label class="chk"><input type="checkbox" id="ePick" ${x.pick ? 'checked' : ''}> يتوفر نقل للمسافرين</label>
+      </fieldset>
+
+      <fieldset><legend>${ic('list-checks')} التفاصيل</legend>
+        ${ta('eHigh', 'أبرز ما في التجربة', x.highlights, 'سباحة في البرك الصافية')}
+        <div class="two">${ta('eInc', 'يشمل السعر', x.includes, 'مرشد محلي')}${ta('eExc', 'لا يشمل', x.excludes, 'الوجبات')}</div>
+        ${ta('eBring', 'ماذا يحضر المسافر', x.bring, 'حذاء مائي')}
+        <label>متطلبات خاصة <small>اختياري</small><input id="eCert" maxlength="140" value="${esc(x.cert)}" placeholder="مثال: القدرة على السباحة"></label>
+      </fieldset>
+
+      <fieldset><legend>${ic('images')} الصور</legend>
+        <p class="muted">صورة غلاف واضحة وأفقية، وحتى 3 صور إضافية. نصغّر الصور تلقائياً قبل رفعها.</p>
+        <div class="thumbs big">
+          ${x.cover ? `<figure class="cover"><img src="${x.cover}" alt="الغلاف"><figcaption>الغلاف</figcaption></figure>` : ''}
+          <label class="add-img">${ic(x.cover ? 'arrows-clockwise' : 'image')}<span>${x.cover ? 'تغيير الغلاف' : 'صورة الغلاف'}</span><input type="file" accept="image/*" id="eCoverFile" hidden></label>
+          ${x.gal.map((g, i) => `<figure><img src="${g}" alt=""><button type="button" class="icon" data-gal-rm="${i}" aria-label="حذف">${ic('trash')}</button></figure>`).join('')}
+          ${x.gal.length < 3 ? `<label class="add-img">${ic('plus')}<span>صورة إضافية</span><input type="file" accept="image/*" id="eGalFile" multiple hidden></label>` : ''}
+        </div>
+      </fieldset>
+
+      <p class="err" id="edErr" role="alert"></p>
+      <div class="acts end">
+        <button type="button" class="btn ghost" data-ed-cancel>${ic('x')} إلغاء</button>
+        <button type="submit" class="btn sun" id="edSave">${ic(x._new || x.status === 'rejected' ? 'paper-plane-tilt' : 'floppy-disk')} ${x._new ? 'إرسال للمراجعة' : x.status === 'rejected' ? 'حفظ وإعادة الإرسال' : 'حفظ التعديلات'}</button>
+      </div>
+    </form>`;
+  }
+  /* تصغير الصورة في المتصفح قبل الحفظ (تُخزَّن داخل مستند التجربة) */
+  function shrink(file, max, q) {
+    return new Promise((ok, no) => {
+      const im = new Image(), url = URL.createObjectURL(file);
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', q));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('image')); };
+      im.src = url;
+    });
+  }
+  async function fitImage(file, limit) {
+    for (const [max, q] of [[1280, 0.74], [1100, 0.66], [900, 0.6], [720, 0.55]]) { const d = await shrink(file, max, q); if (d.length <= limit) return d; }
+    throw new Error('too-big');
+  }
+  function parseCoords(v) {
+    const m = String(v || '').match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/) || String(v || '').match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+    if (!m) return null;
+    const lat = +m[1], lng = +m[2];
+    return lat > 16 && lat < 27 && lng > 51 && lng < 60.5 ? [Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4] : null; // داخل عُمان فقط
+  }
+  function buildDoc() {
+    const x = ed, miss = [];
+    const price = r3(parseFloat(x.price)), seats = parseInt(x.seats, 10), durH = Math.max(0, Math.min(240, parseFloat(x.durH) || 0));
+    const pk = x.pkgs.filter(q => q.name), ad = x.adds.filter(a => a.name);
+    if (x.title.length < 3) miss.push('عنوان التجربة');
+    if (x.desc.length < 20) miss.push('الوصف الكامل (20 حرفاً على الأقل)');
+    if (!(price > 0 && price <= 2000)) miss.push('السعر للشخص');
+    if (!(seats >= 1 && seats <= 300)) miss.push('المقاعد لكل موعد');
+    if (!x.times.length) miss.push('موعد انطلاق واحد على الأقل');
+    if (!x.days.length) miss.push('يوم تشغيل واحد على الأقل');
+    if (!x.duration) miss.push('المدة');
+    if (x.meet.length < 3) miss.push('نقطة التجمع');
+    if (!x.cover) miss.push('صورة الغلاف');
+    if (pk.some(q => !(parseFloat(q.price) > 0))) miss.push('سعر كل باقة إضافية');
+    if (ad.some(a => !(parseFloat(a.price) >= 0))) miss.push('سعر كل إضافة');
+    if (x.map && !parseCoords(x.map)) miss.push('موقع صحيح داخل عُمان (أو اترك الحقل فارغاً)');
+    if (miss.length) return { miss };
+    const cut = (arr, n, len) => arr.slice(0, n).map(t => t.slice(0, len));
+    const doc = {
+      cat: x.cat, title: x.title.slice(0, 80), en: x.en.slice(0, 80), region: x.region, duration: x.duration.slice(0, 40), durH, price, seats,
+      level: x.level, season: (x.season || 'طوال العام').slice(0, 60), tagline: x.tagline.slice(0, 140), desc: x.desc.slice(0, 2500),
+      highlights: cut(x.highlights, 10, 140), includes: cut(x.includes, 12, 100), excludes: cut(x.excludes, 12, 100), bring: cut(x.bring, 10, 100),
+      meet: x.meet.slice(0, 200), times: [...new Set(x.times)].sort().slice(0, 6), days: [...new Set(x.days)].sort(), coords: parseCoords(x.map) || GOVC[x.region],
+      family: !!x.family, pick: !!x.pick, cert: x.cert.slice(0, 140),
+      tiers: [{ id: 'std', name: (x.baseName || 'التذكرة').slice(0, 60), desc: '', mult: 1 },
+        ...pk.slice(0, 3).map((q, i) => ({ id: 't' + (i + 1), name: q.name.slice(0, 60), desc: q.desc.slice(0, 120), mult: Math.round(parseFloat(q.price) / price * 10000) / 10000 }))],
+      addons: ad.slice(0, 6).map((a, i) => ({ id: 'a' + (i + 1), name: a.name.slice(0, 60), price: r3(parseFloat(a.price)) })),
+      cover: x.cover, gal: x.gal.slice(0, 3), ownerName: (partner?.name || prov?.name || 'شريك').slice(0, 80)
+    };
+    if (JSON.stringify(doc).length > 950000) return { miss: ['صور أصغر (المجموع كبير جداً، احذف صورة إضافية)'] };
+    return { doc };
+  }
+  async function saveExp() {
+    syncEd();
+    const { doc, miss } = buildDoc(), err = $('#edErr');
+    if (miss) { err.textContent = 'أكمل ما يلي: ' + miss.join('، '); err.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const btn = $('#edSave'); btn.disabled = true; err.textContent = '';
+    try {
+      if (ed._new) {
+        const id = 'p-' + rid();
+        await db().collection('experiences').doc(id).set({ id, ownerUid: user.uid, status: 'pending', approved: false, reviewNote: '', ...doc, createdAt: TS(), updatedAt: TS() });
+        mailHook({ type: 'review', kind: 'exp', id });
+        toast('أُرسلت التجربة للمراجعة، وسنخبرك بالبريد عند نشرها', 'paper-plane-tilt');
+      } else {
+        const resubmit = ed.status === 'rejected';
+        await db().collection('experiences').doc(ed.id).update({ ...doc, ...(resubmit ? { status: 'pending' } : {}), updatedAt: TS() });
+        if (resubmit) mailHook({ type: 'review', kind: 'exp', id: ed.id });
+        toast(resubmit ? 'أُعيدت التجربة للمراجعة' : ed.status === 'published' ? 'حُفظت التعديلات وظهرت للمسافرين' : 'حُفظت التعديلات', 'check-circle');
+      }
+      ed = null; view = 'exps'; paintView(); scrollTo(0, 0);
+    } catch (e) {
+      console.warn(e); btn.disabled = false;
+      err.textContent = e?.code === 'permission-denied' ? 'رُفض الحفظ. تحقق من الحقول، أو أن حسابك ما زال مفعّلاً' : 'تعذّر الحفظ، تحقق من الاتصال ثم حاول مرة أخرى';
+    }
+  }
+  async function setExpStatus(id, status) {
+    try {
+      await db().collection('experiences').doc(id).update({ status, updatedAt: TS() });
+      if (status === 'pending') mailHook({ type: 'review', kind: 'exp', id });
+      toast({ hidden: 'أُخفيت التجربة عن المسافرين', published: 'عادت التجربة للظهور', pending: 'أُرسلت التجربة للمراجعة' }[status] || 'تم', 'check-circle');
+    } catch (e) { console.warn(e); toast('تعذّر التحديث', 'warning-circle'); }
+  }
+
+  /* ---------- المراجعة (صاحب المنصة) ---------- */
+  function watchReview() {
+    const on = (q, k) => unsubRev.push(q.onSnapshot(sn => {
+      rev[k] = sn.docs.map(d => d.data()).sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
+      if (view === 'review') renderReview(); paintRevN();
+    }, e => console.warn('review ' + k, e)));
+    on(db().collection('partners').where('status', '==', 'pending'), 'partners');
+    on(db().collection('experiences').where('status', '==', 'pending'), 'exps');
+    on(db().collection('experiences').where('status', '==', 'published'), 'live');
+    on(db().collection('partners').where('status', '==', 'approved'), 'active');
+  }
+  function paintRevN() { const n = rev.partners.length + rev.exps.length, el = $('#revN'); if (el) { el.hidden = !n; el.textContent = n; } }
+  function partnerCard(pa) {
+    const btn = (st, icon, t, cls) => `<button class="btn ${cls} sm" data-decide="partner|${pa.uid}|${st}">${ic(icon)} ${t}</button>`;
+    return `<article class="rcard">
+      <div class="ec-t">${echip(pa.status)}<span class="muted">${esc(pa.region || '')}</span></div>
+      <h3>${esc(pa.name)}</h3>
+      <dl class="facts">
+        <div><dt>المسؤول</dt><dd>${esc(pa.contact)}</dd></div><div><dt>الجوال</dt><dd dir="ltr">${esc(pa.phone)}</dd></div>
+        <div class="wide"><dt>البريد</dt><dd dir="ltr">${esc(pa.email)}</dd></div>
+        <div><dt>السجل التجاري</dt><dd dir="ltr">${esc(pa.cr || '—')}</dd></div><div><dt>الترخيص السياحي</dt><dd dir="ltr">${esc(pa.license || '—')}</dd></div>
+        ${pa.about ? `<div class="wide"><dt>نبذة</dt><dd>${esc(pa.about)}</dd></div>` : ''}
+      </dl>
+      <textarea class="dnote" rows="2" maxlength="300" placeholder="${pa.status === 'approved' ? 'سبب الإيقاف (يصل للشريك)' : 'ملاحظة للشريك (مطلوبة عند الرفض)'}"></textarea>
+      <div class="acts">${pa.status === 'approved' ? btn('suspended', 'prohibit', 'إيقاف الحساب', 'bad') : btn('approved', 'check', 'قبول وتفعيل', 'sun') + btn('rejected', 'x', 'رفض مع ملاحظة', 'ghost')}</div>
+    </article>`;
+  }
+  function renderReview() {
+    const sec = (icon, title, list, html, empty) => `<section class="panel"><h2>${ic(icon, 'ph-duotone')} ${title} <span class="cnt">${list.length}</span></h2>${list.length ? html : `<p class="muted">${empty}</p>`}</section>`;
+    const open = document.activeElement?.classList.contains('dnote') ? null : 1; // لا نعيد الرسم أثناء كتابة ملاحظة
+    if (!open && $('#main .dnote')) return;
+    $('#main').innerHTML =
+      sec('storefront', 'طلبات انضمام الشركاء', rev.partners, `<div class="rcards">${rev.partners.map(partnerCard).join('')}</div>`, 'لا توجد طلبات جديدة.') +
+      sec('compass', 'تجارب بانتظار المراجعة', rev.exps, `<div class="ecards">${rev.exps.map(x => expCard(x, true)).join('')}</div>`, 'لا توجد تجارب بانتظار المراجعة.') +
+      sec('check-circle', 'تجارب الشركاء المنشورة', rev.live, `<div class="ecards">${rev.live.map(x => expCard(x, true)).join('')}</div>`, 'لم تُنشر تجارب شركاء بعد.') +
+      sec('users-three', 'الشركاء المفعّلون', rev.active, `<div class="rcards">${rev.active.map(partnerCard).join('')}</div>`, 'لا يوجد شركاء مفعّلون بعد.');
+  }
+  async function decide(kind, id, status, note) {
+    if ((status === 'rejected' || status === 'suspended') && !note) { toast('اكتب ملاحظة توضّح السبب للشريك', 'chat-text'); return; }
+    try {
+      if (kind === 'partner') await db().collection('partners').doc(id).update({ status, note: note || '', updatedAt: TS() });
+      else {
+        const x = findExp(id);
+        await db().collection('experiences').doc(id).update({ status, approved: status === 'published' ? true : status === 'rejected' ? false : x?.approved === true, reviewNote: note || '', updatedAt: TS() });
+      }
+      if (status !== 'hidden') mailHook({ type: 'decision', kind, id });
+      toast({ approved: 'فُعِّل حساب الشريك، وأبلغناه بالبريد', rejected: 'أُرسلت ملاحظتك للشريك', suspended: 'أُوقف الحساب', published: 'نُشرت التجربة على الموقع', hidden: 'أُخفيت التجربة' }[status] || 'تم', 'check-circle');
+    } catch (e) { console.warn(e); toast('تعذّر الحفظ', 'warning-circle'); }
+  }
+
+  /* ---------- أحداث الشركاء ---------- */
+  document.addEventListener('click', async ev => {
+    const t = ev.target, q = sel => t.closest(sel);
+    if (q('[data-recheck]')) { try { await user.reload(); await user.getIdToken(true); } catch {} return enter(); }
+    if (q('[data-apply-edit]')) return renderApply();
+    const v = q('[data-view]');
+    if (v) {
+      if (view === 'edit' && v.dataset.view !== 'exps' && !confirm('ستفقد التعديلات غير المحفوظة. هل تريد المتابعة؟')) return;
+      if (view === 'edit' && v.dataset.view === 'exps') return;
+      closeDrawer(); view = v.dataset.view; ed = null; paintView(); return;
+    }
+    if (q('[data-new-exp]')) return openEditor();
+    const ee = q('[data-edit-exp]'); if (ee) return openEditor(ee.dataset.editExp);
+    const es = q('[data-exp-status]'); if (es) { const [id, st] = es.dataset.expStatus.split('|'); return setExpStatus(id, st); }
+    if (q('[data-ed-cancel]')) { ed = null; view = 'exps'; return paintView(); }
+    const dc = q('[data-decide]');
+    if (dc) { const [kind, id, st] = dc.dataset.decide.split('|'); const note = dc.closest('.rcard, .ecard')?.querySelector('.dnote')?.value.trim() || ''; dc.disabled = true; await decide(kind, id, st, note); dc.disabled = false; return; }
+    if (!ed) return;
+    const edit = fn => { syncEd(); fn(); renderEditor(); };
+    if (q('[data-add-time]')) return edit(() => ed.times.push(ed.times.at(-1) ? '' : '08:00'));
+    const rt = q('[data-rm-time]'); if (rt) return edit(() => ed.times.splice(+rt.dataset.rmTime, 1));
+    if (q('[data-add-pkg]')) return edit(() => ed.pkgs.push({ name: '', desc: '', price: '' }));
+    const rp = q('[data-rm-pkg]'); if (rp) return edit(() => ed.pkgs.splice(+rp.dataset.rmPkg, 1));
+    if (q('[data-add-add]')) return edit(() => ed.adds.push({ name: '', price: '' }));
+    const ra = q('[data-rm-add]'); if (ra) return edit(() => ed.adds.splice(+ra.dataset.rmAdd, 1));
+    const rg = q('[data-gal-rm]'); if (rg) return edit(() => ed.gal.splice(+rg.dataset.galRm, 1));
+  });
+  document.addEventListener('change', async ev => {
+    const t = ev.target;
+    if (!ed || !(t.id === 'eCoverFile' || t.id === 'eGalFile') || !t.files?.length) return;
+    syncEd();
+    const files = [...t.files].filter(f => f.type.startsWith('image/'));
+    toast('جارٍ تجهيز الصور…', 'image');
+    try {
+      if (t.id === 'eCoverFile') ed.cover = await fitImage(files[0], 280000);
+      else for (const f of files.slice(0, 3 - ed.gal.length)) ed.gal.push(await fitImage(f, 200000));
+      toast('أُضيفت الصورة', 'check-circle');
+    } catch { toast('تعذّر قراءة الصورة. جرّب صورة JPG أو PNG أخرى', 'warning-circle'); }
+    renderEditor();
+  });
+
   /* ---------- الأحداث ---------- */
   document.addEventListener('submit', async ev => {
     const f = ev.target; ev.preventDefault();
     if (f.id === 'loginForm') {
       const em = $('#lEmail').value.trim(), pw = $('#lPass').value;
       if (!em || !pw) return ($('.err').textContent = 'اكتب البريد وكلمة المرور');
+      if (signup && pw.length < 8) return ($('.err').textContent = 'كلمة المرور 8 أحرف على الأقل');
       f.querySelector('button').disabled = true;
-      firebase.auth().signInWithEmailAndPassword(em, pw).catch(e => renderLogin(authMsg(e)));
+      if (signup) firebase.auth().createUserWithEmailAndPassword(em, pw).then(c => c.user.sendEmailVerification().catch(() => {})).catch(e => renderLogin(authMsg(e)));
+      else firebase.auth().signInWithEmailAndPassword(em, pw).catch(e => renderLogin(authMsg(e)));
     }
     if (f.id === 'checkinForm') checkin($('#ciCode').value);
+    if (f.id === 'applyForm') submitApply();
+    if (f.id === 'expForm') saveExp();
     if (f.id === 'noteForm' && sel) {
       try { await db().collection('bookings').doc(sel).update({ providerNote: $('#pNote').value.trim(), updatedAt: TS() }); toast('حُفظت الملاحظة، ويراها المسافر الآن', 'chat-text'); }
       catch { toast('تعذّر حفظ الملاحظة', 'warning-circle'); }
@@ -444,7 +893,8 @@
   });
   document.addEventListener('click', ev => {
     const t = ev.target;
-    if (t.closest('[data-signout]')) { unsub?.(); firebase.auth().signOut(); return; }
+    if (t.closest('[data-signout]')) { unsub?.(); unsubMine?.(); unsubRev.forEach(f => f()); firebase.auth().signOut(); return; }
+    if (t.closest('[data-swap]')) { signup = !signup; const em = $('#lEmail').value; renderLogin(); $('#lEmail').value = em; return; }
     if (t.closest('[data-verify]')) { user.sendEmailVerification().then(() => toast('أرسلنا رابط التأكيد إلى بريدك', 'envelope-simple')).catch(() => toast('تعذّر الإرسال الآن', 'warning-circle')); return; }
     if (t.closest('[data-export]')) return exportCsv();
     if (t.closest('[data-bell]')) return toggleBell();
@@ -472,17 +922,6 @@
   (async () => {
     if (!FBCFG || !ALLOWED) return shell(`<p class="muted">لوحة المزوّد تعمل على الموقع المنشور فقط:</p><a class="btn sun" href="https://khalifa-1h.github.io/provider.html">${ic('arrow-square-out')} افتح لوحة المزوّد</a>`);
     try { await loadFB(); } catch { return shell(`<p class="err">تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.</p>`); }
-    firebase.auth().onAuthStateChanged(async u => {
-      unsub?.(); unsub = null; all = []; sel = null;
-      user = u && !u.isAnonymous ? u : null;
-      if (!user) return renderLogin();
-      try {
-        const d = user.email ? await db().collection('providers').doc(user.email.toLowerCase()).get() : null;
-        prov = d?.exists && user.emailVerified ? d.data() : null;
-      } catch (e) { prov = null; }
-      if (!prov) return renderDenied();
-      renderDash(); subscribe(); paintBell();
-      if (canNotify && Notification.permission === 'default' && !N.asked) { N.asked = true; saveN(); setTimeout(() => toggleBell(true), 900); }
-    });
+    firebase.auth().onAuthStateChanged(u => { user = u && !u.isAnonymous ? u : null; enter(); });
   })();
 }

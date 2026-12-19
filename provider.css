@@ -197,3 +197,79 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .bell-wrap { position: static; }
   .bell-pop { position: fixed; top: 64px; left: 8px; right: 8px; width: auto; }
 }
+
+/* ---------- الشركاء: التسجيل والتجارب والمراجعة ---------- */
+.gate-card.wide { width: min(560px, 94vw); text-align: start; }
+.gate-card.wide .logo { display: block; margin: 0 auto; }
+.gate-card.wide h1, .gate-card.wide > .muted { text-align: center; }
+.form { display: grid; gap: 10px; margin-top: 16px; }
+.form label, .editor label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; color: var(--ink); }
+.form label small, .editor label small, .sub small { font-weight: 500; color: var(--ink-3); }
+.form input, .editor input:not([type=checkbox]):not([type=file]) { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.form input:focus, .editor input:focus { border-color: var(--sea); outline: 0; }
+.form .btn { justify-self: stretch; }
+.chk { display: flex !important; grid-template-columns: none; align-items: flex-start; gap: 8px !important; font-weight: 500 !important; color: var(--ink-2) !important; cursor: pointer; }
+.chk input { margin-top: 4px; accent-color: var(--sun); width: 17px; height: 17px; flex: none; }
+.two, .three { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { grid-template-columns: repeat(3, 1fr); }
+.denied .note { text-align: start; }
+
+.tabs { display: flex; gap: 4px; background: rgba(255, 255, 255, .08); padding: 4px; border-radius: 99px; }
+.tabs button { position: relative; border: 0; background: none; color: #cfe3e6; padding: 7px 14px; border-radius: 99px; font-weight: 600; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.tabs button.on { background: #fff; color: var(--deep); }
+.tab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--sun); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; }
+
+.ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cnt { margin-inline-start: 4px; padding: 0 9px; border-radius: 99px; background: var(--bg); color: var(--ink-2); font-size: .8rem; font-family: var(--ff); }
+.ecards, .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+.ecard, .rcard { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); display: grid; align-content: start; }
+.rcard { padding: 14px 16px; gap: 10px; }
+.ecard > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--foam); }
+.ec-b { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.ec-t { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ec-t .muted { margin: 0; font-size: .82rem; }
+.ecard h3, .rcard h3 { font-size: 1rem; color: var(--deep); }
+.ec-b > .muted { margin: 0; font-size: .86rem; }
+.ecard .acts, .rcard .acts { margin-top: 4px; }
+.ecard .acts .btn, .rcard .acts .btn { flex: 0 1 auto; }
+.more summary { cursor: pointer; color: var(--sea-2); font-weight: 600; font-size: .88rem; }
+.more[open] { display: grid; gap: 8px; }
+.more p { margin: 6px 0 0; font-size: .9rem; color: var(--ink-2); white-space: pre-line; }
+.dnote { font-size: .88rem; }
+
+.editor { display: grid; gap: 16px; }
+.editor fieldset { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; margin: 0; display: grid; gap: 12px; }
+.editor legend { font-family: var(--ff-h); font-weight: 700; color: var(--deep); padding: 0 6px; display: flex; gap: 6px; align-items: center; }
+.editor legend i { color: var(--sea-2); }
+.sub { font-size: .9rem; color: var(--deep); margin-top: 2px; }
+.x-row { display: grid; grid-template-columns: 1.2fr 1.6fr 110px 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.add-row { grid-template-columns: 1fr 120px 36px; }
+.x-row .btn, .editor fieldset > .btn { justify-self: start; }
+.times { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.time { display: inline-flex; align-items: center; gap: 2px; background: var(--bg); border-radius: 12px; padding: 3px; }
+.time input { width: 120px !important; border: 0 !important; background: transparent !important; }
+.days { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-chip { display: inline-flex !important; cursor: pointer; }
+.day-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.day-chip span { padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--line); font-weight: 600; font-size: .85rem; color: var(--ink-2); }
+.day-chip input:checked + span { background: var(--deep); border-color: var(--deep); color: #fff; }
+.day-chip input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs img { width: 92px; height: 64px; object-fit: cover; border-radius: 10px; }
+.thumbs.big figure { position: relative; margin: 0; }
+.thumbs.big img { width: 150px; height: 100px; }
+.thumbs.big figure .icon { position: absolute; top: 6px; inset-inline-end: 6px; width: 30px; height: 30px; background: rgba(255, 255, 255, .92); color: var(--bad); }
+.thumbs.big figcaption { position: absolute; bottom: 6px; inset-inline-start: 6px; background: var(--sun); color: #fff; font-size: .72rem; padding: 1px 8px; border-radius: 99px; }
+.add-img { width: 150px; height: 100px; border: 2px dashed var(--line); border-radius: 10px; display: grid !important; place-content: center; justify-items: center; gap: 2px !important; color: var(--sea-2) !important; cursor: pointer; font-size: .82rem !important; }
+.add-img i { font-size: 1.5rem; }
+.add-img:hover { border-color: var(--sea); background: var(--foam); }
+.acts.end { justify-content: flex-end; }
+.acts.end .btn { flex: 0 0 auto; }
+@media (max-width: 980px) { .top { flex-wrap: wrap; } .tabs { order: 3; width: 100%; justify-content: center; } }
+@media (max-width: 700px) {
+  .two, .three { grid-template-columns: 1fr; }
+  .x-row { grid-template-columns: 1fr 100px 36px; } .x-row .pd { grid-column: 1 / -1; grid-row: 2; }
+  .tabs button span { display: inline; }
+  .thumbs.big img, .add-img { width: calc(50vw - 40px); }
+}
+.swap { justify-self: center; margin-top: 6px; }

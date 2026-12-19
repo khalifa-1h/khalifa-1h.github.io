@@ -11,12 +11,12 @@
   const LOC = 'ar-OM-u-nu-latn';
   const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString(LOC, { maximumFractionDigits: 3 });
   const omr = n => `${fmt(n)} ر.ع`;
-  const src = k => `assets/img/${k}.jpg`;
+  const src = k => /^(data:|https?:)/.test(k || '') ? k : `assets/img/${k}.jpg`;
   const img = (key, fb, alt, extra = '') =>
     `<img src="${src(key)}" alt="${esc(alt)}" loading="lazy" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${src(fb || 'hero')}'}">`;
   const ic = (n, v = 'ph') => `<i class="${v} ph-${n}" aria-hidden="true"></i>`;
   const wm = n => `<i class="ph-duotone ph-${n} wm" aria-hidden="true"></i>`;
-  const byId = id => EXPERIENCES.find(e => e.id === id);
+  const byId = id => EXPERIENCES.find(e => e.id === id) || PSEEN[id];
   const catName = id => CATEGORIES.find(c => c.id === id)?.name || '';
   const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const DAYS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -26,7 +26,8 @@
   const parse = s => new Date(s + 'T12:00');
   const nice = (s, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parse(s).toLocaleDateString(LOC, o);
   const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const flags = e => FLAGS[e.id] || {};
+  const flags = e => FLAGS[e.id] || e.flags || {};
+  const rate = e => e.reviews ? `${ic('star', 'ph-fill')} ${e.rating}` : `${ic('sparkle', 'ph-fill')} جديد`;
 
   /* ---------- الحالة (تحفظ في متصفح الزائر فقط) ---------- */
   const KEY = 'exploreom.v1';
@@ -36,6 +37,84 @@
   state.bookings.forEach(b => { b.adults ??= b.guests || 1; b.kids ??= 0; b.tier ??= 'std'; b.addons ??= []; });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* التخزين غير متاح */ } try { cloudSave(); } catch { /* قبل تهيئة السحابة */ } };
 
+  /* ---------- تجارب الشركاء: يضيفها المزوّدون من لوحتهم وتظهر هنا بعد موافقة الإدارة ---------- */
+  const PKEY = 'exploreom.partners.v1';
+  const PSEEN = {}; // كل تجربة شريك رأيناها، لتبقى تذاكرها تعمل حتى لو أُخفيت التجربة لاحقاً
+  const GOV = { 'مسقط': [23.59, 58.41], 'ظفار': [17.02, 54.09], 'مسندم': [26.18, 56.25], 'البريمي': [24.25, 55.79], 'الداخلية': [22.93, 57.53],
+    'شمال الباطنة': [24.35, 56.71], 'جنوب الباطنة': [23.68, 57.88], 'جنوب الشرقية': [22.57, 59.52], 'شمال الشرقية': [22.68, 58.53], 'الظاهرة': [23.23, 56.52], 'الوسطى': [19.65, 57.7] };
+  const PFIELDS = ['id', 'ownerUid', 'ownerName', 'cat', 'title', 'en', 'region', 'duration', 'durH', 'price', 'seats', 'level', 'season', 'tagline', 'desc',
+    'highlights', 'includes', 'excludes', 'bring', 'meet', 'times', 'days', 'coords', 'family', 'pick', 'cert', 'tiers', 'addons', 'cover'];
+  const strs = a => (Array.isArray(a) ? a : []).map(x => String(x ?? '').trim()).filter(Boolean);
+  function partnerExp(d) {
+    const tiers = (d.tiers || []).filter(t => t && t.name).map((t, i) => ({ id: String(t.id || 't' + i), name: String(t.name), desc: String(t.desc || ''), mult: Number(t.mult) > 0 ? Number(t.mult) : 1 }));
+    const days = (d.days || []).map(Number).filter(n => n >= 0 && n <= 6);
+    return {
+      id: d.id, partner: true, ownerUid: d.ownerUid || '', ownerName: d.ownerName || '', cat: d.cat, title: d.title || '', en: d.en || '', region: d.region || '',
+      duration: d.duration || '', price: Number(d.price) || 0, rating: 0, reviews: 0, seats: Math.max(1, Number(d.seats) | 0),
+      img: d.cover || CAT_IMG[d.cat] || 'hero', fb: CAT_IMG[d.cat] || 'hero', gal: [],
+      coords: Array.isArray(d.coords) && d.coords.length === 2 && d.coords.every(Number.isFinite) ? d.coords : (GOV[d.region] || [23.59, 58.41]),
+      level: d.level || 'سهل', season: d.season || 'طوال العام', tagline: d.tagline || '', desc: d.desc || '',
+      highlights: strs(d.highlights), includes: strs(d.includes), excludes: strs(d.excludes), bring: strs(d.bring), meet: d.meet || '',
+      times: strs(d.times).length ? strs(d.times) : ['08:00'], days: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
+      flags: { family: !!d.family, pick: !!d.pick, durH: Number(d.durH) || 0, cert: d.cert || '' },
+      tiers: tiers.length ? tiers : [{ id: 'std', name: 'التذكرة', desc: '', mult: 1 }],
+      addons: (d.addons || []).filter(a => a && a.name && Number(a.price) >= 0).map((a, i) => ({ id: String(a.id || 'a' + i), name: String(a.name), price: Number(a.price), icon: 'plus-circle' })),
+      raw: d
+    };
+  }
+  /* نضع قائمة التجارب المنشورة مكان السابقة، ونحفظ نسخة لفتح الموقع بسرعة وبدون إنترنت */
+  function setPartners(docs) {
+    for (let i = EXPERIENCES.length - 1; i >= 0; i--) if (EXPERIENCES[i].partner) EXPERIENCES.splice(i, 1);
+    docs.forEach(d => { if (!d || !/^p-[a-z0-9]{8}$/.test(d.id) || !CAT_IMG[d.cat]) return; const e = partnerExp(d); PSEEN[e.id] = e; EXPERIENCES.push(e); });
+    const keep = new Set([...EXPERIENCES.filter(e => e.partner).map(e => e.id), ...state.bookings.map(b => b.expId)]);
+    const seen = {}; keep.forEach(id => { if (PSEEN[id]) seen[id] = PSEEN[id].raw; });
+    try { localStorage.setItem(PKEY, JSON.stringify({ live: EXPERIENCES.filter(e => e.partner).map(e => e.id), seen })); } catch { /* المساحة ممتلئة */ }
+  }
+  try {
+    const c = JSON.parse(localStorage.getItem(PKEY) || '{}');
+    Object.values(c.seen || {}).forEach(d => { if (d?.id) PSEEN[d.id] = partnerExp(d); });
+    (c.live || []).forEach(id => PSEEN[id] && EXPERIENCES.push(PSEEN[id]));
+  } catch { /* نسخة تالفة */ }
+
+  /* قراءة Firestore عبر REST: أخف بكثير من تحميل مكتبة Firebase لكل زائر */
+  const FSCFG = (window.EXPLORE_OM_CONFIG || {}).firebase || {};
+  const FS_ON = !!(FSCFG.apiKey && ((window.EXPLORE_OM_CONFIG || {}).cloudOrigins || []).includes(location.origin));
+  const FS_URL = `https://firestore.googleapis.com/v1/projects/${FSCFG.projectId}/databases/(default)/documents`;
+  function fsVal(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsVal);
+    if ('mapValue' in v) { const o = {}; Object.entries(v.mapValue.fields || {}).forEach(([k, x]) => { o[k] = fsVal(x); }); return o; }
+    return null;
+  }
+  async function fetchPartners() {
+    if (!FS_ON) return;
+    const body = { structuredQuery: { from: [{ collectionId: 'experiences' }],
+      where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
+      select: { fields: PFIELDS.map(fieldPath => ({ fieldPath })) }, limit: 300 } };
+    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('partners ' + r.status);
+    const docs = (await r.json()).filter(x => x.document).map(x => fsVal({ mapValue: { fields: x.document.fields } }));
+    const sig = () => EXPERIENCES.filter(e => e.partner).map(e => JSON.stringify(e.raw)).join('|');
+    const before = sig();
+    setPartners(docs);
+    if (sig() !== before) { renderServices(); renderChips(); refresh(); }
+  }
+  /* الصور الإضافية لا تُحمَّل مع القائمة؛ نجلبها عند فتح التجربة */
+  async function loadGal(e) {
+    if (!FS_ON || e._gal) return; e._gal = true;
+    try {
+      const r = await fetch(`${FS_URL}/experiences/${e.id}?key=${FSCFG.apiKey}&mask.fieldPaths=gal`); if (!r.ok) return;
+      e.gal = strs(fsVal((await r.json()).fields?.gal || null)).filter(x => x.startsWith('data:image/')).slice(0, 4);
+      const g = $('#sheetCard .gal'); if (e.gal.length && cur === e && g) g.outerHTML = galHTML(e);
+    } catch { e._gal = false; }
+  }
+  const galHTML = e => { const gal = [e.img, ...(e.gal || [])]; return `<div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`)).join('')}</div>`; };
+
   const blankF = () => ({ max: 0, dur: '', level: '', family: false, region: '' });
   const ui = {
     cat: 'all', q: '', date: '', guests: 2, sort: 'popular', view: 'grid', month: new Date().getMonth() + 1,
@@ -44,12 +123,15 @@
 
   /* ---------- الأسعار والنقاط ---------- */
   const SEASON_CATS = ['camping', 'hiking'], SEASON_RATE = 0.15, ROUTE_RATE = 0.10, PTS = 10, KID = 0.5;
-  const unit = e => SEASON_CATS.includes(e.cat) ? e.price * (1 - SEASON_RATE) : e.price;
-  const tiersOf = e => TIERS[e.cat] || [{ id: 'std', name: 'تذكرة', desc: '', mult: 1 }];
+  const seasonal = e => !e.partner && SEASON_CATS.includes(e.cat); // أسعار الشركاء كما يحددونها، بدون خصم الموسم
+  const unit = e => seasonal(e) ? e.price * (1 - SEASON_RATE) : e.price;
+  const addonsOf = e => e.addons || ADDONS[e.cat] || [];
+  const tiersOf = e => e.tiers || TIERS[e.cat] || [{ id: 'std', name: 'تذكرة', desc: '', mult: 1 }];
   const points = () => Math.round(state.bookings.reduce((s, b) => s + b.total, 0) * PTS) + state.bonus;
   const levelIdx = p => LEVELS.reduce((k, l, i) => (p >= l.min ? i : k), 0);
   const booked = (id, date) => state.bookings.filter(b => b.expId === id && (!date || b.date === date)).reduce((s, b) => s + b.adults + b.kids, 0);
   const seatsOn = (e, date) => {
+    if (e.partner) return e.days.includes(parse(date).getDay()) ? Math.max(0, e.seats - booked(e.id, date)) : 0;
     const h = hash(e.id + date);
     if (e.seats < 20 && h % 9 === 0) return 0; // يوم ممتلئ (بيانات تجريبية)
     return Math.max(0, e.seats - (h % Math.max(2, Math.floor(e.seats / 2))) - booked(e.id, date));
@@ -59,8 +141,8 @@
     const t = tiersOf(e).find(x => x.id === b.tier) || tiersOf(e)[0];
     const base = e.price * t.mult;
     const people = base * b.adults + base * KID * b.kids;
-    const addons = (ADDONS[e.cat] || []).filter(a => b.addons.includes(a.id)).reduce((s, a) => s + a.price, 0);
-    const season = SEASON_CATS.includes(e.cat) ? people * SEASON_RATE : 0;
+    const addons = addonsOf(e).filter(a => b.addons.includes(a.id)).reduce((s, a) => s + a.price, 0);
+    const season = seasonal(e) ? people * SEASON_RATE : 0;
     const lvl = levelIdx(points());
     const perk = (people + addons - season) * PERKS[lvl];
     const after = people + addons - season - perk;
@@ -187,7 +269,7 @@
     const left = e.seats - booked(e.id);
     const F = flags(e);
     const fav = state.favs.includes(e.id);
-    const ribbon = e.reviews > 800 ? `${ic('fire', 'ph-fill')} الأكثر حجزاً` : e.rating >= 4.9 ? `${ic('crown', 'ph-fill')} اختيار المسافرين` : F.family ? `${ic('baby', 'ph-fill')} للعائلات` : '';
+    const ribbon = e.partner ? `${ic('sparkle', 'ph-fill')} جديد على المنصة` : e.reviews > 800 ? `${ic('fire', 'ph-fill')} الأكثر حجزاً` : e.rating >= 4.9 ? `${ic('crown', 'ph-fill')} اختيار المسافرين` : F.family ? `${ic('baby', 'ph-fill')} للعائلات` : '';
     const imgs = [e.img, ...(e.gal || [])];
     return `<article class="card" data-id="${e.id}" style="animation-delay:${Math.min(i, 8) * 45}ms" tabindex="0" aria-label="${esc(e.title)}">
       <div class="card-media">
@@ -198,11 +280,11 @@
         ${left <= 5 ? `<span class="urgency">${ic('lightning', 'ph-fill')} تبقّى ${Math.max(left, 0)} مقاعد</span>` : ''}
       </div>
       <div class="card-body">
-        <div class="card-top"><span class="cat">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} · ${e.region}</span><span class="rating">${ic('star', 'ph-fill')} ${e.rating} <small>(${e.reviews})</small></span></div>
+        <div class="card-top"><span class="cat">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} · ${e.region}</span><span class="rating">${rate(e)}${e.reviews ? ` <small>(${e.reviews})</small>` : ''}</span></div>
         <h3>${esc(e.title)}</h3>
         <div class="meta"><span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span></div>
         <div class="perks"><span class="perk">${ic('shield-check')} إلغاء مجاني</span>${F.pick ? `<span class="perk blue">${ic('jeep')} نقل متاح</span>` : `<span class="perk blue">${ic('lightning')} تأكيد فوري</span>`}</div>
-        <div class="price-row"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${SEASON_CATS.includes(e.cat) ? `<s>${omr(e.price)}</s>` : ''}</div>
+        <div class="price-row"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${seasonal(e) ? `<s>${omr(e.price)}</s>` : ''}</div>
       </div>
     </article>`;
   }
@@ -245,7 +327,7 @@
     }).join('');
     $('#mapCanvas').innerHTML = `<svg viewBox="-4 -2 92 108" preserveAspectRatio="xMidYMid meet" role="img" aria-label="خريطة التجارب في سلطنة عُمان">${mapBase()}${pins}</svg>
       <div class="map-legend">${ic('cursor-click')} اضغط على السعر لعرض التجربة</div>`;
-    $('#mapSide').innerHTML = list.map(e => `<div class="mrow ${ui.mapSel === e.id ? 'on' : ''}" data-mrow="${e.id}">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${ic('star', 'ph-fill')} ${e.rating} · ${e.duration}</small><span class="price">${omr(unit(e))}</span></div></div>`).join('')
+    $('#mapSide').innerHTML = list.map(e => `<div class="mrow ${ui.mapSel === e.id ? 'on' : ''}" data-mrow="${e.id}">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${rate(e)} · ${e.duration}</small><span class="price">${omr(unit(e))}</span></div></div>`).join('')
       || '<div class="empty">لا توجد تجارب.</div>';
   }
 
@@ -441,7 +523,7 @@
 
   function renderDetail() {
     const e = cur, F = flags(e);
-    const gal = [e.img, ...(e.gal || [])];
+    if (e.partner) loadGal(e);
     const revs = state.reviews[e.id] || [];
     const myAvg = revs.length ? revs.reduce((s, r) => s + r.stars, 0) / revs.length : 0;
     const sim = EXPERIENCES.filter(x => x.id !== e.id && (x.cat === e.cat || x.region === e.region)).slice(0, 6);
@@ -449,14 +531,14 @@
     const tm = t => t.startsWith('+') ? (t === '+0' ? 'البداية' : `+${t.slice(1)}د`) : t;
     rvStars = 5;
     $('#sheetCard').innerHTML = `${top(e.title, true)}
-      <div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`)).join('')}</div>
+      ${galHTML(e)}
       <div class="d-wrap">
         <div class="d-main">
           <div class="d-title">
             <div class="crumbs">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} ${ic('caret-left')} ${e.region}</div>
             <h2>${esc(e.title)}</h2>
-            <p class="en">${esc(e.en)}</p>
-            <div class="row"><span class="rating">${ic('star', 'ph-fill')} ${e.rating} <small>(${e.reviews} تقييم)</small></span><span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span><span>${ic('translate')} العربية، English</span></div>
+            ${e.en ? `<p class="en">${esc(e.en)}</p>` : e.tagline ? `<p class="en">${esc(e.tagline)}</p>` : ''}
+            <div class="row"><span class="rating">${rate(e)}${e.reviews ? ` <small>(${e.reviews} تقييم)</small>` : ''}</span>${e.partner && e.ownerName ? `<span>${ic('storefront')} ${esc(e.ownerName)}</span>` : ''}<span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span><span>${ic('translate')} العربية، English</span></div>
           </div>
           <div class="feat">
             <div>${ic('shield-check', 'ph-duotone')}<span><b>إلغاء مجاني</b><small>حتى 24 ساعة قبل الموعد واسترداد كامل</small></span></div>
@@ -470,24 +552,24 @@
           ${itin.length ? `<h3>${ic('path', 'ph-duotone')} برنامج الرحلة</h3><ol class="timeline">${itin.map(([t, a, b]) => `<li><span class="tm">${tm(t)}</span><span class="dot"></span><span><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</span></li>`).join('')}</ol>` : ''}
           <h3>${ic('list-checks', 'ph-duotone')} يشمل السعر</h3>
           <ul class="ticks">${e.includes.map(h => `<li>${ic('check-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
-          <h3>${ic('prohibit', 'ph-duotone')} لا يشمل</h3>
-          <ul class="ticks no">${(NOT_INCLUDED[e.cat] || []).map(h => `<li>${ic('x-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
-          <h3>${ic('backpack', 'ph-duotone')} ماذا تحضر معك</h3>
+          ${(e.partner ? e.excludes : NOT_INCLUDED[e.cat] || []).length ? `<h3>${ic('prohibit', 'ph-duotone')} لا يشمل</h3>` : ''}
+          <ul class="ticks no">${(e.partner ? e.excludes : NOT_INCLUDED[e.cat] || []).map(h => `<li>${ic('x-circle', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
+          ${e.bring.length ? `<h3>${ic('backpack', 'ph-duotone')} ماذا تحضر معك</h3>` : ''}
           <ul class="ticks bring">${e.bring.map(h => `<li>${ic('dot-outline', 'ph-fill')}${esc(h)}</li>`).join('')}</ul>
           ${F.cert ? `<div class="notice">${ic('warning', 'ph-duotone')}<span><b>متطلبات:</b> ${esc(F.cert)}</span></div>` : ''}
           <h3>${ic('map-pin', 'ph-duotone')} نقطة التجمع</h3>
           ${locCard(e)}
           <p class="fine" style="justify-content:flex-start;margin-top:8px">${ic('clock')} ${esc(e.meet)} · أفضل موسم: ${esc(e.season)}</p>
           <h3>${ic('star', 'ph-duotone')} التقييمات</h3>
-          <div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية)${revs.length ? ` · تقييم الزوار هنا: ${myAvg.toFixed(1)} من ${revs.length}` : ''}</small></div></div>
+          ${e.reviews ? `<div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية)${revs.length ? ` · تقييم الزوار هنا: ${myAvg.toFixed(1)} من ${revs.length}` : ''}</small></div></div>` : `<p class="muted">${revs.length ? `تقييم الزوار: ${myAvg.toFixed(1)} من ${revs.length}` : 'تجربة جديدة على المنصة، كن أول من يقيّمها.'}</p>`}
           <div id="revList">${revs.map(r => `<div class="review"><div class="who"><span class="av">${esc((r.name || 'م')[0])}</span><span><b>${esc(r.name || 'مستكشف')}</b><br><small>${'★'.repeat(r.stars)} · ${nice(r.at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span></div><p>${esc(r.text)}</p></div>`).join('')}</div>
           <form class="rv-form" id="rvForm"><b>شارك تجربتك</b>
             <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="on" aria-label="${n} نجوم">${ic('star', 'ph-fill')}</button>`).join('')}</div>
             <input class="inp" id="rvName" placeholder="اسمك (اختياري)" maxlength="40" aria-label="اسمك">
             <textarea id="rvText" rows="3" placeholder="كيف كانت التجربة؟" maxlength="600" required aria-label="تقييمك"></textarea>
             <button class="btn btn-outline" type="submit">${ic('paper-plane-tilt')} نشر التقييم</button></form>
-          <h3>${ic('question', 'ph-duotone')} أسئلة شائعة</h3>
-          <div class="faq">${faqHTML(FAQ[e.cat] || [])}</div>
+          ${e.partner ? '' : `<h3>${ic('question', 'ph-duotone')} أسئلة شائعة</h3>
+          <div class="faq">${faqHTML(FAQ[e.cat] || [])}</div>`}
           ${sim.length ? `<h3>${ic('compass', 'ph-duotone')} قد يعجبك أيضاً</h3><div class="rail">${sim.map((x, i) => mini(x, i)).join('')}</div>` : ''}
         </div>
         <aside class="book" id="book"></aside>
@@ -503,9 +585,9 @@
     const days = Array.from({ length: 21 }, (_, i) => { const t = new Date(); return iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); });
     const maxPax = Math.min(left, 12);
     $('#book').innerHTML = `
-      <div class="p-head"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${SEASON_CATS.includes(e.cat) ? `<s>${omr(e.price)}</s>` : ''}</div>
-      <div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>
-      <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (SEASON_CATS.includes(e.cat) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
+      <div class="p-head"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${seasonal(e) ? `<s>${omr(e.price)}</s>` : ''}</div>
+      ${e.reviews ? `<div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>` : ''}
+      <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (seasonal(e) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
       <div><span class="l">التاريخ · ${nice(b.date, { month: 'long', year: 'numeric' })}</span><div class="dates">${days.map(d => { const s = seatsOn(e, d), dt = parse(d); return `<button class="date ${d === b.date ? 'on' : ''}" data-date="${d}" ${s ? '' : 'disabled'} aria-label="${nice(d)}"><small>${DAYS[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="av-dot ${s && s <= 5 ? 'low' : ''}" ${s ? '' : 'style="visibility:hidden"'}></span></button>`; }).join('')}</div></div>
       <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => `<button data-t="${t}" class="${t === b.time ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <div class="pax"><span class="l" style="margin:0">المشاركون</span>
@@ -513,7 +595,7 @@
         ${F.family ? `<div class="pax-row"><span><b>أطفال</b><small>4–12 سنة · نصف السعر</small></span><div class="stepper"><button data-pax="kids" data-d="-1" ${b.kids <= 0 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.kids}</b><button data-pax="kids" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>` : ''}
         <small style="color:${left <= 5 ? 'var(--bad)' : 'var(--ink-2)'}">${left ? `${ic('users')} متبقٍ ${left} مقاعد في هذا اليوم` : 'نفدت المقاعد في هذا اليوم'}</small>
       </div>
-      ${(ADDONS[e.cat] || []).length ? `<div><span class="l">إضافات اختيارية</span><div class="addons">${ADDONS[e.cat].map(a => `<label class="addon"><input type="checkbox" data-addon="${a.id}" ${b.addons.includes(a.id) ? 'checked' : ''}>${ic(a.icon, 'ph-duotone')}<span>${a.name}</span><b>+${omr(a.price)}</b></label>`).join('')}</div></div>` : ''}
+      ${addonsOf(e).length ? `<div><span class="l">إضافات اختيارية</span><div class="addons">${addonsOf(e).map(a => `<label class="addon"><input type="checkbox" data-addon="${a.id}" ${b.addons.includes(a.id) ? 'checked' : ''}>${ic(a.icon, 'ph-duotone')}<span>${a.name}</span><b>+${omr(a.price)}</b></label>`).join('')}</div></div>` : ''}
       <div class="sum">
         <div><span>${c.t.name} · ${b.adults} بالغ${b.kids ? ` + ${b.kids} طفل` : ''}</span><span>${omr(c.people)}</span></div>
         ${c.addons ? `<div><span>الإضافات</span><span>${omr(c.addons)}</span></div>` : ''}
@@ -1001,6 +1083,7 @@
   function bookingDoc(b, uid) {
     const e = byId(b.expId) || {}, t = e.id ? (tiersOf(e).find(x => x.id === b.tier) || {}) : {}, tr = state.traveler || {};
     return {
+      ...(e.partner ? { providerUid: e.ownerUid } : {}),
       ...plain({
         id: b.id, uid, expId: b.expId, expTitle: e.title || '', region: e.region || '', cat: e.cat || '', date: b.date, time: b.time,
         adults: b.adults, kids: b.kids, tier: b.tier, tierName: t.name || '', addons: b.addons || [], total: Math.round((b.total || 0) * 1000) / 1000,
@@ -1248,7 +1331,7 @@
     } else if (mode === 'favs') {
       $('#drawerTitle').textContent = 'المفضلة';
       const list = state.favs.map(byId).filter(Boolean);
-      body.innerHTML = list.length ? list.map(e => `<div class="bk" data-open="${e.id}" style="cursor:pointer">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${ic('star', 'ph-fill')} ${e.rating} · ${e.duration}</small><div class="row"><b>${omr(unit(e))}</b><span class="linkbtn">احجز ${ic('arrow-left')}</span></div></div></div>`).join('')
+      body.innerHTML = list.length ? list.map(e => `<div class="bk" data-open="${e.id}" style="cursor:pointer">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${rate(e)} · ${e.duration}</small><div class="row"><b>${omr(unit(e))}</b><span class="linkbtn">احجز ${ic('arrow-left')}</span></div></div></div>`).join('')
         : `<div class="empty-d">${ic('heart', 'ph-duotone')}<h3>قائمة المفضلة فارغة</h3><p>اضغط على القلب في أي تجربة لحفظها هنا.</p></div>`;
     } else if (mode === 'credits') {
       $('#drawerTitle').textContent = 'حقوق الصور';
@@ -1567,9 +1650,18 @@
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay(); cloudResume();
+  fetchPartners().catch(e => console.warn('partners', e));
 
   /* رابط «عرض التذكرة» من بريد التأكيد: ‎#ticket=XXXXXX */
   function ticketFromLink() {
+    // رابط تجربة محددة (من لوحة المزوّد): ‎#exp=ID
+    const x = location.hash.match(/^#exp=([a-z0-9-]{2,40})$/);
+    if (x) {
+      history.replaceState(null, '', location.pathname + location.search);
+      const tryX = () => EXPERIENCES.some(e => e.id === x[1]) && (openDetail(x[1]), true);
+      if (!tryX()) fetchPartners().catch(() => {}).then(() => { if (!tryX()) toast('هذه التجربة غير متاحة حالياً', 'compass'); });
+      return;
+    }
     const m = location.hash.match(/^#ticket=([A-Z0-9]{6})$/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
