@@ -8,9 +8,12 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const LOC = 'ar-OM-u-nu-latn';
+  const L10N = window.EOM_I18N || { en: false, locale: 'ar-OM-u-nu-latn' };
+  const EN = L10N.en, LOC = L10N.locale;
+  L10N.applyData?.(); // في الوضع الإنجليزي: محتوى التجارب بالإنجليزية قبل أول عرض
+  const T = window.T || (s => s);
   const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString(LOC, { maximumFractionDigits: 3 });
-  const omr = n => `${fmt(n)} ر.ع`;
+  const omr = n => EN ? `${fmt(n)} OMR` : `${fmt(n)} ر.ع`;
   const src = k => /^(data:|https?:)/.test(k || '') ? k : `assets/img/${k}.jpg`;
   const img = (key, fb, alt, extra = '') =>
     `<img src="${src(key)}" alt="${esc(alt)}" loading="lazy" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${src(fb || 'hero')}'}">`;
@@ -49,7 +52,7 @@
     const tiers = (d.tiers || []).filter(t => t && t.name).map((t, i) => ({ id: String(t.id || 't' + i), name: String(t.name), desc: String(t.desc || ''), mult: Number(t.mult) > 0 ? Number(t.mult) : 1 }));
     const days = (d.days || []).map(Number).filter(n => n >= 0 && n <= 6);
     return {
-      id: d.id, partner: true, ownerUid: d.ownerUid || '', ownerName: d.ownerName || '', cat: d.cat, title: d.title || '', en: d.en || '', region: d.region || '',
+      id: d.id, partner: true, ownerUid: d.ownerUid || '', ownerName: d.ownerName || '', cat: d.cat, title: (EN && d.en) || d.title || '', en: EN ? (d.en ? d.title || '' : '') : d.en || '', arTitle: d.title || '', region: d.region || '',
       duration: d.duration || '', price: Number(d.price) || 0, rating: 0, reviews: 0, seats: Math.max(1, Number(d.seats) | 0),
       img: d.cover || CAT_IMG[d.cat] || 'hero', fb: CAT_IMG[d.cat] || 'hero', gal: [],
       coords: Array.isArray(d.coords) && d.coords.length === 2 && d.coords.every(Number.isFinite) ? d.coords : (GOV[d.region] || [23.59, 58.41]),
@@ -224,7 +227,7 @@
     q = q.trim();
     if (!q) { box.classList.remove('open'); return; }
     const L = q.toLowerCase();
-    const exps = EXPERIENCES.filter(e => (e.title + e.en + e.region + catName(e.cat)).toLowerCase().includes(L)).slice(0, 5);
+    const exps = EXPERIENCES.filter(e => (e.title + e.en + (e.arTitle || '') + e.region + catName(e.cat)).toLowerCase().includes(L)).slice(0, 5);
     const regions = [...new Set(EXPERIENCES.map(e => e.region))].filter(r => r.includes(q)).slice(0, 3);
     const trails = Object.entries(TRAILS).flatMap(([g, a]) => a.map(s => [s.split('|')[0], g])).filter(([n]) => n.toLowerCase().includes(L)).slice(0, 4);
     let h = '';
@@ -283,7 +286,7 @@
     const list = EXPERIENCES.filter(e => {
       const F = flags(e), d = F.durH || 3;
       if (ui.cat !== 'all' && e.cat !== ui.cat) return false;
-      if (q && !(e.title + e.en + e.region + e.desc + catName(e.cat)).toLowerCase().includes(q)) return false;
+      if (q && !(e.title + e.en + (e.arTitle || '') + e.region + T(e.region) + e.desc + catName(e.cat)).toLowerCase().includes(q)) return false;
       if (ui.f.region && e.region !== ui.f.region) return false;
       if (ui.f.max && unit(e) > ui.f.max) return false;
       if (ui.f.dur === 'short' && d > 3) return false;
@@ -589,7 +592,7 @@
           <div class="d-title">
             <div class="crumbs">${ic(CAT_ICON[e.cat], 'ph-duotone')} ${catName(e.cat)} ${ic('caret-left')} ${e.region}</div>
             <h2>${esc(e.title)}</h2>
-            ${e.en ? `<p class="en">${esc(e.en)}</p>` : e.tagline ? `<p class="en">${esc(e.tagline)}</p>` : ''}
+            ${e.en ? `<p class="en"${EN ? ' lang="ar" data-noi18n' : ''}>${esc(e.en)}</p>` : e.tagline ? `<p class="en">${esc(e.tagline)}</p>` : ''}
             <div class="row"><span class="rating">${rate(e)}${e.reviews ? ` <small>(${e.reviews} تقييم)</small>` : ''}</span>${e.partner && e.ownerName ? `<span>${ic('storefront')} ${esc(e.ownerName)}</span>` : ''}<span>${ic('clock')} ${e.duration}</span><span>${ic('gauge')} ${e.level}</span><span>${ic('translate')} العربية، English</span></div>
           </div>
           <div class="feat">
@@ -775,7 +778,7 @@
       ${nb.length ? `<p><b>شارات جديدة:</b> ${nb.map(id => BADGES.find(x => x.id === id).name).join('، ')}</p>` : ''}
       <div class="done-actions">
         <a class="btn btn-outline" href="${gcal(list[0])}" target="_blank" rel="noopener">${ic('calendar-plus')} أضف للتقويم</a>
-        <a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(`حجزت "${byId(list[0].expId).title}" يوم ${list[0].date} عبر MAZAR OMAN`)}" target="_blank" rel="noopener">${ic('whatsapp-logo')} شارك</a>
+        <a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(T(`حجزت "${byId(list[0].expId).title}" يوم ${list[0].date} عبر MAZAR OMAN`))}" target="_blank" rel="noopener">${ic('whatsapp-logo')} شارك</a>
         <button class="btn btn-primary" data-drawer="bookings">${ic('ticket')} حجوزاتي</button>
       </div></div>`;
     views.length = 0; views.push({ t: 'done', html });
@@ -838,7 +841,7 @@
       if (!gisInit) { google.accounts.id.initialize({ client_id: GCID, callback: onGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true }); gisInit = true; }
       if (!slot.isConnected) return;
       slot.innerHTML = '';
-      google.accounts.id.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: v.mode === 'login' ? 'signin_with' : 'signup_with', logo_alignment: 'center', locale: 'ar', width: Math.max(200, Math.min(400, slot.clientWidth || 320)) });
+      google.accounts.id.renderButton(slot, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: v.mode === 'login' ? 'signin_with' : 'signup_with', logo_alignment: 'center', locale: EN ? 'en' : 'ar', width: Math.max(200, Math.min(400, slot.clientWidth || 320)) });
     }).catch(() => { if (slot.isConnected) slot.innerHTML = `<p class="g-err">${ic('warning-circle')} تعذّر تحميل تسجيل الدخول بـ Google. تحقق من الاتصال وحاول لاحقاً.</p>`; });
   }
   /* تسجيل الدخول بحساب Apple (Sign in with Apple JS) */
@@ -847,7 +850,7 @@
   const loadApple = () => appleReady ||= new Promise((ok, no) => {
     if (window.AppleID?.auth) return ok();
     const sc = document.createElement('script');
-    sc.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/ar_SA/appleid.auth.js'; sc.async = true;
+    sc.src = `https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/${EN ? 'en_US' : 'ar_SA'}/appleid.auth.js`; sc.async = true;
     sc.onload = () => (window.AppleID?.auth ? ok() : no(new Error('apple')));
     sc.onerror = () => { appleReady = null; no(new Error('apple')); };
     document.head.appendChild(sc);
@@ -979,7 +982,7 @@
     if (!window.firebase?.initializeApp) await loadScript(FBASE + 'firebase-app-compat.js');
     if (!firebase.auth) await loadScript(FBASE + 'firebase-auth-compat.js');
     if (!firebase.apps.length) firebase.initializeApp(FBCFG);
-    firebase.auth().languageCode = 'ar';
+    firebase.auth().languageCode = EN ? 'en' : 'ar';
     return firebase.auth();
   })().catch(e => { fbReady = null; throw e; });
   const loadFS = () => fsReady ||= (async () => {
@@ -1157,7 +1160,7 @@
     return {
       ...(e.partner ? { providerUid: e.ownerUid } : {}),
       ...plain({
-        id: b.id, uid, expId: b.expId, expTitle: e.title || '', region: e.region || '', cat: e.cat || '', date: b.date, time: b.time,
+        id: b.id, uid, expId: b.expId, expTitle: e.arTitle || e.title || '', region: e.region || '', cat: e.cat || '', date: b.date, time: b.time,
         adults: b.adults, kids: b.kids, tier: b.tier, tierName: t.name || '', addons: b.addons || [], total: Math.round((b.total || 0) * 1000) / 1000,
         pay: b.pay || '', code: b.code || '', route: b.route || '',
         traveler: { name: tr.name || b.name || '', phone: tr.phone || '', email: tr.email || '', notes: tr.notes || '' },

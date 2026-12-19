@@ -11,9 +11,11 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = (n, v = 'ph') => `<i class="${v} ph-${n}" aria-hidden="true"></i>`;
-  const LOC = 'ar-OM-u-nu-latn';
+  const L10N = window.EOM_I18N || { en: false, locale: 'ar-OM-u-nu-latn' };
+  const LOC = L10N.locale;
+  L10N.applyData?.();
   const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString(LOC, { maximumFractionDigits: 3 });
-  const omr = n => `${fmt(n)} ر.ع`;
+  const omr = n => L10N.en ? `${fmt(n)} OMR` : `${fmt(n)} ر.ع`;
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = () => iso(new Date());
@@ -54,7 +56,7 @@
     if (!firebase.auth) await loadScript(FBASE + 'firebase-auth-compat.js');
     if (!firebase.firestore) await loadScript(FBASE + 'firebase-firestore-compat.js');
     if (!firebase.apps.length) firebase.initializeApp(FBCFG);
-    firebase.auth().languageCode = 'ar';
+    firebase.auth().languageCode = window.EOM_I18N?.en ? 'en' : 'ar';
   }
   const db = () => firebase.firestore();
   const TS = () => firebase.firestore.FieldValue.serverTimestamp();
@@ -68,7 +70,7 @@
      ========================================================= */
   function shell(inner, cls = '') {
     $('#app').innerHTML = `<div class="gate"><div class="gate-card ${cls}">${LOGO}<h1>بوابة مزوّدي الخدمة</h1>${inner}</div>
-      <a class="gate-back" href="./">${ic('arrow-right')} العودة إلى MAZAR OMAN</a></div>`;
+      <a class="gate-back" href="./">${ic('arrow-right')} العودة إلى MAZAR OMAN</a><a class="gate-back" href="#" data-lang-toggle data-noi18n lang="${L10N.en ? 'ar' : 'en'}">${ic('translate')} ${L10N.en ? 'العربية' : 'English'}</a></div>`;
   }
 
   let signup = false;
@@ -87,7 +89,7 @@
       google.accounts.id.initialize({ client_id: GCID, ux_mode: 'popup', callback: r => {
         firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.credential)).catch(e => renderLogin(authMsg(e)));
       } });
-      const slot = $('#gBtn'); if (slot) google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ar', width: Math.min(360, slot.clientWidth || 320) });
+      const slot = $('#gBtn'); if (slot) google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: window.EOM_I18N?.en ? 'en' : 'ar', width: Math.min(360, slot.clientWidth || 320) });
     }).catch(() => {});
   }
   const authMsg = e => ({
@@ -114,6 +116,7 @@
         ${partner?.status === 'approved' || isAdm ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
+          <button class="btn ghost sm" data-lang-toggle data-noi18n lang="${L10N.en ? 'ar' : 'en'}" title="${L10N.en ? 'العربية' : 'English'}">${L10N.en ? 'ع' : 'EN'}</button>
           <div class="bell-wrap"><button class="btn ghost sm bell" data-bell aria-haspopup="true" aria-expanded="false" title="التنبيهات">${ic('bell', 'ph-fill')}<b class="bell-n" id="bellN" hidden></b></button><div class="bell-pop" id="bellPop" hidden></div></div>
           <button class="btn ghost sm" data-export>${ic('file-csv')} <span>تصدير</span></button>
           <button class="btn ghost sm" data-signout title="${esc(user.email || '')}">${ic('sign-out')} <span>خروج</span></button>
@@ -344,7 +347,7 @@
   /* ---------- تصدير CSV (يفتح في Excel بالعربية) ---------- */
   function exportCsv() {
     const rows = filtered(), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const head = ['رمز الحجز', 'التاريخ', 'الموعد', 'التجربة', 'الباقة', 'بالغون', 'أطفال', 'المبلغ (ر.ع)', 'الدفع', 'الحالة', 'الاسم', 'الجوال', 'البريد', 'ملاحظات المسافر', 'ملاحظة المزوّد', 'سبب الإلغاء'];
+    const head = ['رمز الحجز', 'التاريخ', 'الموعد', 'التجربة', 'الباقة', 'بالغون', 'أطفال', 'المبلغ (ر.ع)', 'الدفع', 'الحالة', 'الاسم', 'الجوال', 'البريد', 'ملاحظات المسافر', 'ملاحظة المزوّد', 'سبب الإلغاء'].map(s => (window.T || (x => x))(s));
     const lines = rows.map(b => [`EOM-${b.id}`, b.date, b.time, b.expTitle, b.tierName, b.adults, b.kids, b.total, PAY[b.pay] || b.pay, ST[b.status]?.[0] || b.status, b.traveler?.name, b.traveler?.phone, b.traveler?.email, b.traveler?.notes, b.providerNote, b.cancelReason].map(q).join(','));
     const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `حجوزات-استكشف-عمان-${today()}.csv`; a.click();
@@ -861,7 +864,7 @@
     if (q('[data-apply-edit]')) return renderApply();
     const v = q('[data-view]');
     if (v) {
-      if (view === 'edit' && v.dataset.view !== 'exps' && !confirm('ستفقد التعديلات غير المحفوظة. هل تريد المتابعة؟')) return;
+      if (view === 'edit' && v.dataset.view !== 'exps' && !confirm((window.T || (s => s))('ستفقد التعديلات غير المحفوظة. هل تريد المتابعة؟'))) return;
       if (view === 'edit' && v.dataset.view === 'exps') return;
       closeDrawer(); view = v.dataset.view; ed = null; paintView(); return;
     }

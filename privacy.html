@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="i18n.js?v=2"></script>
   <title>سياسة الخصوصية | MAZAR OMAN</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,6 +23,9 @@
     .updated { color: var(--ink-2); font-size: .9rem; }
     a { color: var(--sea); }
     .back { display: inline-block; margin-top: 18px; padding: 10px 20px; border-radius: 99px; background: var(--deep); color: #fff; text-decoration: none; font-weight: 600; }
+    html[lang="en"] main.ar, html[lang="ar"] main.en { display: none; }
+    html[lang="en"] body { line-height: 1.75; }
+    .lang { display: inline-block; margin-top: 12px; color: #fff; opacity: .85; font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -29,8 +33,9 @@
     <img src="assets/logo.svg" alt="">
     <h1>سياسة الخصوصية</h1>
     <p>MAZAR OMAN</p>
+    <a href="#" class="lang" data-lang-toggle data-noi18n>English</a>
   </header>
-  <main>
+  <main class="ar">
     <p class="updated">آخر تحديث: 18 ديسمبر 2026</p>
     <p>توضّح هذه الصفحة البيانات التي تستخدمها منصة «MAZAR OMAN» وكيف نتعامل معها. المنصة نموذج تفاعلي لحجز تجارب السياحة داخل سلطنة عُمان، ولا يتم فيها أي دفع فعلي.</p>
 
@@ -68,6 +73,45 @@
     <p>لأي سؤال عن الخصوصية، تواصل معنا عبر بريد الدعم الظاهر في شاشة «تسجيل الدخول بحساب Google» الخاصة بالمنصة.</p>
 
     <a class="back" href="./">→ العودة إلى المنصة</a>
+  </main>
+  <main class="en" lang="en" data-noi18n>
+    <p class="updated">Last updated: 18 December 2026</p>
+    <p>This page explains what data the MAZAR OMAN platform uses and how we handle it. The platform is an interactive prototype for booking tourism experiences inside the Sultanate of Oman, and no real payment is taken.</p>
+
+    <h2>Data we use</h2>
+    <ul>
+      <li><b>Account data:</b> your name, mobile number or email, and a password if you choose to sign up with email (managed by Google Firebase; we never see it).</li>
+      <li><b>When you sign in with Google:</b> we receive only your name, email, profile picture and an account identifier from Google. We have no access to your mail, files or any other data in your account.</li>
+      <li><b>Usage data on the platform:</b> your test bookings, favourites, Explorer Passport points, and the traveller details you enter when booking.</li>
+    </ul>
+
+    <h2>Where your data is stored</h2>
+    <ul>
+      <li><b>If you don't sign in:</b> your data stays on your device only, inside your browser (localStorage).</li>
+      <li><b>After you sign in:</b> your account, bookings, points and favourites are stored in Google Firebase (Authentication and Cloud Firestore) so they appear on any device you sign in from. Data is encrypted in transit and at rest, and the security rules allow only you to read and change your data.</li>
+      <li>We never see or store passwords; Firebase Authentication handles them.</li>
+      <li><b>When you complete a booking:</b> its details (the experience, time, number of participants and amount, plus your name, mobile, email and notes) are sent only to the provider responsible for that experience, so they can prepare your trip, contact you and check you in. If you book without an account we use an anonymous visitor identity for this.</li>
+      <li><b>Booking confirmation email:</b> if you enter your email when booking, we send it a confirmation with your booking details and a link to your ticket, via Gmail. One day before your trip we send a single reminder. We never use your email for marketing.</li>
+      <li><b>Service providers (partners):</b> when you register your business we store its name, the contact name, mobile, email, governorate, and the commercial registration and licence numbers if you enter them, for the platform team alone to review. The experiences you publish (title, description, prices, times, photos and business name) are visible to all visitors. We email you review decisions and the details of every booking on your experiences.</li>
+      <li>We do not sell your data or share it with anyone for marketing.</li>
+    </ul>
+
+    <h2>Third-party services</h2>
+    <p>The platform uses Google Firebase for sign-in and account storage, and "Sign in with Google" when you choose it; both are covered by Google's privacy policy. Fonts, icons and some libraries load from public services (Google Fonts, unpkg and cdnjs), which may log your IP address like any website.</p>
+
+    <h2>Deleting your data</h2>
+    <p>You can permanently delete your account and all its data from the cloud at any time from "My account", then "Delete my account". To remove what is on your device, sign out and clear this site's data in your browser settings. Records of bookings you completed are kept by the provider only as long as needed to fulfil and account for them; to delete them, contact us. You can unlink your Google account from the <a href="https://myaccount.google.com/connections" rel="noopener">connections page in your Google Account</a>.</p>
+
+    <h2>Children</h2>
+    <p>The platform is not aimed at children under 13, and we do not knowingly collect their data.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>We may update this policy as the platform develops, and we show the date of the last update at the top of the page.</p>
+
+    <h2>Contact</h2>
+    <p>For any privacy question, contact us through the support email shown on the platform's "Sign in with Google" screen.</p>
+
+    <a class="back" href="./">← Back to the platform</a>
   </main>
 </body>
 </html>

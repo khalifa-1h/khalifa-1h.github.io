@@ -121,6 +121,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .scrim.on { opacity: 1; pointer-events: auto; }
 .drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(440px, 100vw); background: var(--card); z-index: 10; transform: translateX(-105%); transition: transform .25s ease; box-shadow: var(--sh-2); overflow-y: auto; }
 [dir="rtl"] .drawer { transform: translateX(-105%); }
+[dir="ltr"] .drawer:not(.open) { transform: translateX(105%); }
 .drawer.open { transform: none; }
 .drawer-in { padding: 16px 20px 40px; display: grid; gap: 12px; }
 .d-head { display: flex; align-items: center; gap: 10px; }
@@ -273,3 +274,5 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .thumbs.big img, .add-img { width: calc(50vw - 40px); }
 }
 .swap { justify-self: center; margin-top: 6px; }
+
+html[dir="ltr"] .ph-arrow-left, html[dir="ltr"] .ph-arrow-right, html[dir="ltr"] .ph-caret-left, html[dir="ltr"] .ph-caret-right { display: inline-block; transform: scaleX(-1); }

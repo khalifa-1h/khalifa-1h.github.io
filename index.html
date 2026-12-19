@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="i18n.js?v=2"></script>
   <title>MAZAR OMAN | تجارب السفر داخل عُمان</title>
   <meta name="claude:search" content="Arabic travel experiences marketplace for Oman, in the style of Airbnb Experiences and GetYourGuide: book camping, diving, hiking, museum and event tickets with real photos. Visitors search, filter, switch to a map of Oman, pick a package and add-ons, check out with pay-later and get a QR e-ticket, plan routes, browse 99 hiking trails and earn explorer-passport levels. Deep sea teal, sand and sunset orange with animated water waves and watermark icons.">
   <meta name="theme-color" content="#062a33">
   <meta name="description" content="احجز تجارب سياحية داخل سلطنة عُمان: تخييم، غوص، مسارات جبلية، متاحف وفعاليات. ابحث بالخريطة، اختر الباقة، واحصل على تذكرة QR فوراً.">
   <link rel="canonical" href="https://khalifa-1h.github.io/">
+  <link rel="alternate" hreflang="ar" href="https://khalifa-1h.github.io/?lang=ar">
+  <link rel="alternate" hreflang="en" href="https://khalifa-1h.github.io/?lang=en">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MAZAR OMAN">
   <meta property="og:locale" content="ar_OM">
@@ -29,7 +32,7 @@
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 
@@ -83,6 +86,7 @@
     </nav>
 
     <div class="top-actions">
+      <button class="icon-btn lang-btn" id="langBtn" type="button" data-lang-toggle aria-label="English" lang="en" data-noi18n>EN</button>
       <button class="icon-btn" id="favBtn" aria-label="المفضلة"><i class="ph ph-heart"></i><span class="badge-count" id="favCount">0</span></button>
       <button class="btn btn-glass" id="bookingsBtn"><i class="ph-duotone ph-ticket"></i><span class="lbl">حجوزاتي</span><span class="badge-count static" id="bookingCount">0</span></button>
       <button class="avatar" id="passportBtn" aria-label="تسجيل الدخول"><i class="ph-duotone ph-user"></i><span id="avatarLvl">1</span></button>
@@ -310,7 +314,7 @@
       </div>
       <div><h4>استكشف</h4><a href="#experiences">التجارب</a><a href="#routes">المسارات</a><a href="#trails">دليل الهايكنج</a><a href="#season">الموسم الآن</a></div>
       <div><h4>حسابي</h4><a href="#" data-drawer="bookings">حجوزاتي</a><a href="#" data-drawer="favs">المفضلة</a><a href="#" data-account>حسابي / تسجيل الدخول</a><a href="#passport">جواز المستكشف</a></div>
-      <div><h4>معلومات</h4><a href="#" data-drawer="credits">حقوق الصور</a><a href="#" data-drawer="about">عن المنصة</a><a href="privacy.html">سياسة الخصوصية</a><a href="provider.html">انضم كمزوّد خدمة · بوابة المزوّدين</a></div>
+      <div><h4>معلومات</h4><a href="#" data-drawer="credits">حقوق الصور</a><a href="#" data-drawer="about">عن المنصة</a><a href="privacy.html">سياسة الخصوصية</a><a href="#" data-lang-toggle class="lang-link" data-noi18n>English</a><a href="provider.html">انضم كمزوّد خدمة · بوابة المزوّدين</a></div>
     </div>
     <p class="disclaimer">نموذج تفاعلي: الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية تُستبدل ببيانات حقيقية قبل الإطلاق، ولا يتم أي دفع فعلي. الصور حقيقية: معظمها من Wikimedia Commons بتراخيص حرّة، وبعضها أضافه صاحب المنصة (التفاصيل في «حقوق الصور»).</p>
   </footer>
@@ -349,6 +353,6 @@
   <script src="appcheck.js?v=1"></script>
   <script src="credits.js?v=7"></script>
   <script src="data.js?v=10"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
