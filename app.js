@@ -107,6 +107,7 @@
     const sig = () => EXPERIENCES.filter(e => e.partner).map(e => JSON.stringify(e.raw)).join('|');
     const before = sig();
     setPartners(docs);
+    applyRevs();
     if (sig() !== before) { renderServices(); renderChips(); refresh(); }
   }
   /* الصور الإضافية لا تُحمَّل مع القائمة؛ نجلبها عند فتح التجربة */
@@ -117,6 +118,36 @@
       e.gal = strs(fsVal((await r.json()).fields?.gal || null)).filter(x => x.startsWith('data:image/')).slice(0, 4);
       const g = $('#sheetCard .gal'); if (e.gal.length && cur === e && g) g.outerHTML = galHTML(e);
     } catch { e._gal = false; }
+  }
+  /* ---------- التقييمات الحقيقية ----------
+     reviews/{bookingId}: يكتبه صاحب الحجز فقط بعد بدء يوم رحلته (قواعد الأمان تتحقق من الحجز).
+     متوسط التجربة يُحسب من هذه التقييمات؛ وإن لم يوجد تقييم حقيقي تبقى الأرقام التجريبية للتجارب المدمجة. */
+  const REVS = {}; // معرّف التجربة ← قائمة التقييمات (الأحدث أولاً)
+  let revsAt = 0;
+  function applyRevs() {
+    EXPERIENCES.forEach(e => {
+      if (!e._sample) e._sample = { rating: e.rating, reviews: e.reviews };
+      const list = REVS[e.id] || [];
+      e.realRev = list.length > 0;
+      e.rating = e.realRev ? Math.round(list.reduce((a, r) => a + r.stars, 0) / list.length * 10) / 10 : e._sample.rating;
+      e.reviews = e.realRev ? list.length : e._sample.reviews;
+    });
+  }
+  async function fetchReviews(force) {
+    if (!FS_ON || (!force && Date.now() - revsAt < 60000)) return;
+    revsAt = Date.now();
+    const body = { structuredQuery: { from: [{ collectionId: 'reviews' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], limit: 1000 } };
+    try {
+      const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: await fsHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('reviews ' + r.status);
+      const docs = (await r.json()).filter(x => x.document).map(x => fsVal({ mapValue: { fields: x.document.fields } }));
+      const before = JSON.stringify(REVS);
+      Object.keys(REVS).forEach(k => delete REVS[k]);
+      docs.forEach(d => { if (d.expId && d.stars >= 1) (REVS[d.expId] ||= []).push(d); });
+      if (JSON.stringify(REVS) === before) return;
+      applyRevs(); refresh();
+      if (cur && $('#revBox') && !$('#rvForm')?.contains(document.activeElement)) $('#revBox').innerHTML = revBoxHTML(cur);
+    } catch (e) { revsAt = 0; console.warn('reviews', e); }
   }
   const galHTML = e => { const gal = [e.img, ...(e.gal || [])]; return `<div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`)).join('')}</div>`; };
 
@@ -559,6 +590,7 @@
     const wanted = ui.date && seatsOn(e, ui.date) > 0 ? ui.date : firstOpen();
     const b = { date: wanted, time: e.times.find(t => seatsOn(e, wanted, t) > 0) || e.times[0], adults: Math.min(ui.guests || 2, Math.max(1, seatsOn(e, wanted))), kids: 0, tier: tiersOf(e)[0].id, addons: [] };
     go({ t: 'detail', id, bk: b });
+    fetchReviews();
     renderRecent();
     // الأعداد الحقيقية من السحابة: نحدّث الاختيار إن كان الموعد المقترح قد امتلأ
     loadSlots(e).then(() => {
@@ -576,15 +608,87 @@
     b.adults = Math.max(1, Math.min(b.adults, L));
   }
 
+  const REV_OK = ['confirmed', 'checked_in', 'completed'];
+  const shortName = n => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length ? (p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0]).slice(0, 40) : 'مستكشف'; };
+  const revById = (e, id) => (REVS[e.id] || []).find(r => r.id === id);
+  /* الحجز الذي يحق لصاحبه تقييم التجربة: حجز مثبّت في السحابة، بدأ يومه، ولم يُلغَ */
+  function revTarget(e) {
+    const list = state.bookings.filter(b => b.expId === e.id && b.sync === 'ok' && REV_OK.includes(b.status || 'confirmed') && b.date <= today());
+    const done = list.find(b => revById(e, b.id));
+    const open = list.find(b => !revById(e, b.id));
+    return { open, done, mine: done ? revById(e, done.id) : null };
+  }
+  let rvEdit = false, rvDelArm = 0;
+  const starsHTML = n => `<span class="stars" aria-label="${n} نجوم">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+  const revItem = r => `<div class="review"><div class="who"><span class="av">${esc((r.name || 'م')[0])}</span><span><b>${esc(r.name || 'مستكشف')}</b> <small class="verified">${ic('seal-check', 'ph-fill')} حجز مؤكد</small><br><small>${starsHTML(r.stars)} · رحلة ${nice(r.tripDate || r.at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}</div>`;
+  function revForm(e, r) {
+    rvStars = r ? r.stars : 5;
+    const nm = r ? r.name : shortName(me()?.name || state.traveler?.name);
+    return `<form class="rv-form" id="rvForm"><b>${r ? 'تعديل تقييمك' : 'شارك تجربتك'}</b>
+      <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="${n <= rvStars ? 'on' : ''}" aria-label="${n} نجوم">${ic('star', 'ph-fill')}</button>`).join('')}</div>
+      <input class="inp" id="rvName" placeholder="اسمك كما يظهر" maxlength="40" aria-label="اسمك" value="${esc(nm)}">
+      <textarea id="rvText" rows="3" placeholder="كيف كانت التجربة؟ (اختياري)" maxlength="600" aria-label="تقييمك">${esc(r?.text || '')}</textarea>
+      <button class="btn btn-outline" type="submit">${ic('paper-plane-tilt')} ${r ? 'حفظ التعديل' : 'نشر التقييم'}</button>
+      <small class="muted">يظهر تقييمك مع الاسم المكتوب أعلاه وتاريخ رحلتك فقط.</small></form>`;
+  }
+  function revBoxHTML(e) {
+    if (!FS_ON) { // نموذج محلي (خارج الموقع المنشور): التقييمات على هذا الجهاز فقط
+      const revs = (state.reviews[e.id] || []);
+      const avg = revs.length ? revs.reduce((a, r) => a + r.stars, 0) / revs.length : 0;
+      return `${e.reviews ? `<div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية)${revs.length ? ` · تقييم الزوار هنا: ${avg.toFixed(1)} من ${revs.length}` : ''}</small></div></div>` : `<p class="muted">${revs.length ? `تقييم الزوار: ${avg.toFixed(1)} من ${revs.length}` : 'تجربة جديدة على المنصة، كن أول من يقيّمها.'}</p>`}
+        <div id="revList">${revs.map(r => revItem({ ...r, tripDate: r.at })).join('')}</div>${revForm(e, null)}`;
+    }
+    const list = REVS[e.id] || [], t = revTarget(e);
+    const sum = e.realRev
+      ? `<div class="reviews-sum"><span class="big">${e.rating.toFixed(1)}</span><div>${starsHTML(Math.round(e.rating))}<small>${list.length} تقييم من مسافرين حجزوا عبر المنصة</small></div></div>`
+      : e.reviews ? `<div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية) · لا توجد تقييمات حقيقية بعد</small></div></div>`
+      : `<p class="muted">لا توجد تقييمات بعد. التقييمات هنا من مسافرين حجزوا التجربة فعلاً.</p>`;
+    let act;
+    if (t.mine && !rvEdit) act = `<div class="rv-mine"><b>${ic('user-circle', 'ph-duotone')} تقييمك</b>${revItem(t.mine)}<div class="row"><button class="linkbtn" data-rvedit>${ic('pencil-simple')} تعديل</button><button class="linkbtn bad" data-rvdel="${t.done.id}">${ic('trash')} ${rvDelArm ? 'اضغط للتأكيد' : 'حذف'}</button></div></div>`;
+    else if (t.mine) act = revForm(e, t.mine);
+    else if (t.open) act = revForm(e, null);
+    else act = `<p class="fine rv-note">${ic('seal-check', 'ph-duotone')} التقييم متاح لمن حجز هذه التجربة عبر المنصة، ابتداءً من يوم رحلته.</p>`;
+    const others = list.filter(r => r.id !== t.done?.id);
+    return `${sum}${act}<div id="revList">${others.slice(0, 30).map(revItem).join('')}</div>`;
+  }
+  async function sendReview(e) {
+    const t = revTarget(e), b = t.done && rvEdit ? t.done : t.open;
+    if (!b) return;
+    const name = $('#rvName').value.trim().slice(0, 40) || shortName(me()?.name), text = $('#rvText').value.trim().slice(0, 600), stars = rvStars;
+    const btn = $('#rvForm button[type=submit]'); btn.disabled = true;
+    try {
+      const u = await bookingUser();
+      const ref = firebase.firestore().collection('reviews').doc(b.id), TS = firebase.firestore.FieldValue.serverTimestamp();
+      if (t.mine && rvEdit) await ref.update({ name, stars, text, updatedAt: TS });
+      else await ref.set({ id: b.id, expId: e.id, uid: u.uid, name, stars, text, tripDate: b.date, createdAt: TS, updatedAt: TS });
+      const list = (REVS[e.id] ||= []), old = list.findIndex(r => r.id === b.id);
+      const row = { id: b.id, expId: e.id, uid: u.uid, name, stars, text, tripDate: b.date, createdAt: new Date().toISOString() };
+      if (old >= 0) list[old] = { ...list[old], ...row }; else list.unshift(row);
+      rvEdit = false; applyRevs(); refresh();
+      if (cur === e) $('#revBox').innerHTML = revBoxHTML(e);
+      toast(old >= 0 ? 'حُفظ تعديل تقييمك' : 'شكراً! نُشر تقييمك', 'star');
+    } catch (err) {
+      console.warn('review', err?.code); btn.disabled = false;
+      toast(err?.code === 'permission-denied' ? 'تعذّر النشر: التقييم لصاحب الحجز فقط، ابتداءً من يوم الرحلة' : 'تعذّر نشر التقييم، تحقق من الاتصال', 'warning-circle');
+    }
+  }
+  async function deleteReview(e, id) {
+    try {
+      await bookingUser();
+      await firebase.firestore().collection('reviews').doc(id).delete();
+      REVS[e.id] = (REVS[e.id] || []).filter(r => r.id !== id); if (!REVS[e.id].length) delete REVS[e.id];
+      rvDelArm = 0; applyRevs(); refresh(); if (cur === e) $('#revBox').innerHTML = revBoxHTML(e);
+      toast('حُذف تقييمك', 'trash');
+    } catch (err) { console.warn('review del', err?.code); toast('تعذّر حذف التقييم الآن', 'warning-circle'); }
+  }
+
   function renderDetail() {
     const e = cur, F = flags(e);
     if (e.partner) loadGal(e);
-    const revs = state.reviews[e.id] || [];
-    const myAvg = revs.length ? revs.reduce((s, r) => s + r.stars, 0) / revs.length : 0;
     const sim = EXPERIENCES.filter(x => x.id !== e.id && (x.cat === e.cat || x.region === e.region)).slice(0, 6);
     const itin = ITINERARY[e.id] || [];
     const tm = t => t.startsWith('+') ? (t === '+0' ? 'البداية' : `+${t.slice(1)}د`) : t;
-    rvStars = 5;
+    rvStars = 5; rvEdit = false; rvDelArm = 0;
     $('#sheetCard').innerHTML = `${top(e.title, true)}
       ${galHTML(e)}
       <div class="d-wrap">
@@ -616,13 +720,7 @@
           ${locCard(e)}
           <p class="fine" style="justify-content:flex-start;margin-top:8px">${ic('clock')} ${esc(e.meet)} · أفضل موسم: ${esc(e.season)}</p>
           <h3>${ic('star', 'ph-duotone')} التقييمات</h3>
-          ${e.reviews ? `<div class="reviews-sum"><span class="big">${e.rating}</span><div><div class="stars">${'★'.repeat(Math.round(e.rating))}</div><small>${e.reviews} تقييم (بيانات تجريبية)${revs.length ? ` · تقييم الزوار هنا: ${myAvg.toFixed(1)} من ${revs.length}` : ''}</small></div></div>` : `<p class="muted">${revs.length ? `تقييم الزوار: ${myAvg.toFixed(1)} من ${revs.length}` : 'تجربة جديدة على المنصة، كن أول من يقيّمها.'}</p>`}
-          <div id="revList">${revs.map(r => `<div class="review"><div class="who"><span class="av">${esc((r.name || 'م')[0])}</span><span><b>${esc(r.name || 'مستكشف')}</b><br><small>${'★'.repeat(r.stars)} · ${nice(r.at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span></div><p>${esc(r.text)}</p></div>`).join('')}</div>
-          <form class="rv-form" id="rvForm"><b>شارك تجربتك</b>
-            <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="on" aria-label="${n} نجوم">${ic('star', 'ph-fill')}</button>`).join('')}</div>
-            <input class="inp" id="rvName" placeholder="اسمك (اختياري)" maxlength="40" aria-label="اسمك">
-            <textarea id="rvText" rows="3" placeholder="كيف كانت التجربة؟" maxlength="600" required aria-label="تقييمك"></textarea>
-            <button class="btn btn-outline" type="submit">${ic('paper-plane-tilt')} نشر التقييم</button></form>
+          <div id="revBox">${revBoxHTML(e)}</div>
           ${e.partner ? '' : `<h3>${ic('question', 'ph-duotone')} أسئلة شائعة</h3>
           <div class="faq">${faqHTML(FAQ[e.cat] || [])}</div>`}
           ${sim.length ? `<h3>${ic('compass', 'ph-duotone')} قد يعجبك أيضاً</h3><div class="rail">${sim.map((x, i) => mini(x, i)).join('')}</div>` : ''}
@@ -641,7 +739,7 @@
     const maxPax = Math.min(left, 12);
     $('#book').innerHTML = `
       <div class="p-head"><span class="price">${omr(unit(e))} <small>/ للشخص</small></span>${seasonal(e) ? `<s>${omr(e.price)}</s>` : ''}</div>
-      ${e.reviews ? `<div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>` : ''}
+      ${e.reviews && !e.realRev ? `<div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>` : ''}
       <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (seasonal(e) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
       <div><span class="l">التاريخ · ${nice(b.date, { month: 'long', year: 'numeric' })}</span><div class="dates">${days.map(d => { const s = seatsOn(e, d), dt = parse(d); return `<button class="date ${d === b.date ? 'on' : ''}" data-date="${d}" ${s ? '' : 'disabled'} aria-label="${nice(d)}"><small>${DAYS[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="av-dot ${s && s <= 5 ? 'low' : ''}" ${s ? '' : 'style="visibility:hidden"'}></span></button>`; }).join('')}</div></div>
       <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => { const s = seatsOn(e, b.date, t); return `<button data-t="${t}" class="${t === b.time ? 'on' : ''}" ${s ? '' : 'disabled'} aria-label="${t}${s ? '' : ' (مكتمل)'}">${t}${s ? '' : ' · مكتمل'}</button>`; }).join('')}</div></div>
@@ -1222,7 +1320,7 @@
   async function cloudCancel(b) {
     const db = firebase.firestore(), bRef = db.collection('bookings').doc(b.id);
     const patch = { status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-    if (!b.slot) return bRef.update(patch); // حجز أقدم من عدّاد المقاعد
+    if (!b.slot) { await bRef.update(patch); dropReview(b); return; } // حجز أقدم من عدّاد المقاعد
     const sRef = db.collection('slots').doc(b.slot);
     await seatTx(db, async tx => {
       const s = await tx.get(sRef);
@@ -1230,6 +1328,14 @@
       tx.update(sRef, { taken: Math.max(0, (s.data()?.taken | 0) - pax(b)), last: b.id });
     });
     SLOTS[b.slot] = Math.max(0, (SLOTS[b.slot] || 0) - pax(b));
+    dropReview(b);
+  }
+  /* حجز أُلغي: لا يبقى له تقييم (إن وُجد) */
+  function dropReview(b) {
+    const e = byId(b.expId); if (!e || !revById(e, b.id)) return;
+    firebase.firestore().collection('reviews').doc(b.id).delete().then(() => {
+      REVS[e.id] = (REVS[e.id] || []).filter(r => r.id !== b.id); applyRevs(); refresh();
+    }).catch(err => console.warn('review drop', err?.code));
   }
   /* بريد لمزوّد الخدمة: نرسل رقم الحجز ورمز الدخول فقط، والخادم يقرأ الحجز من Firestore بنفسه */
   async function mailProvider(id, type, u) {
@@ -1600,6 +1706,7 @@
       }
       if (ev.target.id === 'rvForm') {
         ev.preventDefault();
+        if (FS_ON) { sendReview(cur); return; }
         const text = $('#rvText').value.trim(); if (!text) return;
         (state.reviews[cur.id] ||= []).unshift({ name: $('#rvName').value.trim(), stars: rvStars, text, at: today() }); save();
         renderDetail(); toast('شكراً! نُشر تقييمك');
@@ -1711,6 +1818,9 @@
       if (px) { const k = px.dataset.pax; bk[k] = Math.max(k === 'adults' ? 1 : 0, bk[k] + +px.dataset.d); renderBook(); return; }
       const star = t.closest('[data-star]');
       if (star) { rvStars = +star.dataset.star; $$('#starPick button').forEach(b => b.classList.toggle('on', +b.dataset.star <= rvStars)); return; }
+      if (t.closest('[data-rvedit]')) { rvEdit = true; $('#revBox').innerHTML = revBoxHTML(cur); $('#rvText')?.focus(); return; }
+      const rvd = t.closest('[data-rvdel]');
+      if (rvd) { if (!rvDelArm) { rvDelArm = 1; $('#revBox').innerHTML = revBoxHTML(cur); setTimeout(() => { if (rvDelArm && cur && $('#revBox')) { rvDelArm = 0; $('#revBox').innerHTML = revBoxHTML(cur); } }, 4000); } else deleteReview(cur, rvd.dataset.rvdel); return; }
       if (t.closest('[data-scroll-book]')) { $('#book').scrollIntoView({ behavior: 'smooth' }); return; }
       if (t.closest('#goCheckout')) { startCheckout([{ expId: cur.id, ...bk, addons: [...bk.addons] }]); return; }
       const back = t.closest('[data-back]');
@@ -1777,6 +1887,7 @@
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay(); cloudResume();
   fetchPartners().catch(e => console.warn('partners', e));
+  fetchReviews();
 
   /* رابط «عرض التذكرة» من بريد التأكيد: ‎#ticket=XXXXXX */
   function ticketFromLink() {

@@ -147,7 +147,14 @@
     'أُلغي الحجز. لن يُخصم أي مبلغ': 'Booking cancelled. You will not be charged', 'هذه التجربة غير متاحة حالياً': 'This experience is not available right now', 'لم نجد هذا الحجز في حسابك': "We couldn't find this booking in your account",
     'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لعرض تذكرتك': 'Open the link on the device you booked from, or sign in to see your ticket', 'أنت غير متصل بالإنترنت. يمكنك تصفّح التجارب وتذاكرك المحفوظة': "You're offline. You can still browse experiences and your saved tickets",
     'عاد الاتصال بالإنترنت': 'Back online', 'اضغط للتأكيد': 'Tap to confirm', '! حجوزاتك محفوظة في حسابك': '! Your bookings are saved in your account', '! سُجّل خروجك': '! You are signed out',
-    'الرقم': 'Number', 'مرشد': 'Guide', 'زر تسجيل الدخول باستخدام حساب Google': 'Sign in with Google button', 'متابعة للدفع': 'Continue to payment', 'تأكيد الحجز ·': 'Confirm booking ·', 'تأكيد الحجز': 'Confirm booking', 'تجربة مطلوبة: حُجزت': 'Popular: booked', 'نجوم': 'stars', '،': ',', '؟': '?',
+    'الرقم': 'Number', 'مرشد': 'Guide',
+    'حجز مؤكد': 'Verified booking', 'رحلة': 'Trip', 'تعديل تقييمك': 'Edit your review', 'اسمك كما يظهر': 'Your name as shown', 'كيف كانت التجربة؟ (اختياري)': 'How was it? (optional)',
+    'حفظ التعديل': 'Save changes', 'يظهر تقييمك مع الاسم المكتوب أعلاه وتاريخ رحلتك فقط.': 'Your review shows only the name above and your trip date.',
+    'لا توجد تقييمات بعد. التقييمات هنا من مسافرين حجزوا التجربة فعلاً.': 'No reviews yet. Reviews here come only from travellers who actually booked.',
+    'تقييمك': 'Your review', 'التقييم متاح لمن حجز هذه التجربة عبر المنصة، ابتداءً من يوم رحلته.': 'Reviews are open to travellers who booked this experience here, from the day of their trip.',
+    'حُفظ تعديل تقييمك': 'Your review was updated', 'تعذّر النشر: التقييم لصاحب الحجز فقط، ابتداءً من يوم الرحلة': "Couldn't post: only the person who booked can review, from the trip day",
+    'تعذّر نشر التقييم، تحقق من الاتصال': "Couldn't post your review, check your connection", 'حُذف تقييمك': 'Your review was deleted', 'تعذّر حذف التقييم الآن': "Couldn't delete the review right now",
+    'التقييمات الحقيقية': 'Traveller reviews', 'لا توجد تقييمات.': 'No reviews.', 'حُذف التقييم': 'Review deleted', 'تعذّر حذف التقييم': "Couldn't delete the review", 'زر تسجيل الدخول باستخدام حساب Google': 'Sign in with Google button', 'متابعة للدفع': 'Continue to payment', 'تأكيد الحجز ·': 'Confirm booking ·', 'تأكيد الحجز': 'Confirm booking', 'تجربة مطلوبة: حُجزت': 'Popular: booked', 'نجوم': 'stars', '،': ',', '؟': '?',
 
     /* 404 & misc */
     'الصفحة غير موجودة | MAZAR OMAN': 'Page not found | MAZAR OMAN', 'يبدو أنك ضللت الطريق': 'Looks like you took a wrong turn',
@@ -220,7 +227,8 @@
 
   I.nums = {
     'تبقّى # مقاعد': n => `Only ${pl(n, 'seat', 'seats')} left`, '# تجربة': n => pl(n, 'experience', 'experiences'), 'عرض # تجربة': n => `Show ${pl(n, 'experience', 'experiences')}`,
-    '# نقطة': '# points', '+# نقطة': '+# points', 'خصم #%': '#% off', '· خصم #%': '· #% off', '(# تقييم)': n => `(${pl(n, 'review', 'reviews')})`, '# تقييم (بيانات تجريبية)': '# reviews (sample data)',
+    '# نقطة': '# points', '+# نقطة': '+# points', 'خصم #%': '#% off', '· خصم #%': '· #% off', '(# تقييم)': n => `(${pl(n, 'review', 'reviews')})`, '# تقييم (بيانات تجريبية)': '# reviews (sample data)', '# تقييم من مسافرين حجزوا عبر المنصة': n => `${pl(n, 'review', 'reviews')} from travellers who booked here`,
+    '# تقييم (بيانات تجريبية) · لا توجد تقييمات حقيقية بعد': '# reviews (sample data) · no real reviews yet',
     '# مقعد': n => pl(n, 'seat', 'seats'), '# مقاعد': n => pl(n, 'seat', 'seats'), 'متبقٍ # مقاعد في هذا الموعد': n => `${pl(n, 'seat', 'seats')} left in this time slot`, 'متبقٍ # مقعد في هذا الموعد': '1 seat left in this time slot',
     'متبقٍ # مقاعد في هذا اليوم': n => `${pl(n, 'seat', 'seats')} left on this day`, 'متبقٍ # مقعد في هذا اليوم': '1 seat left on this day',
     'ستكسب # نقطة': "You'll earn # points", '# رحلة قادمة': n => pl(n, 'upcoming trip', 'upcoming trips'), '# تجربة محفوظة': n => `${pl(n, 'saved experience', 'saved experiences')}`, '# أشخاص ·': n => `${pl(n, 'person', 'people')} ·`,
@@ -242,7 +250,7 @@
     ['{} · {} بالغ{}', '{} · {} adults{}'], ['متابعة للدفع {}', 'Continue to payment {}'], ['تأكيد الحجز · {}', 'Confirm booking · {}'], ['عذراً، نفدت المقاعد المتبقية في {}. اختر موعداً آخر', 'Sorry, the remaining seats for {} are gone. Please choose another time'],
     ['· ترقّيت إلى "{}"', '· You reached “{}”'], ['حجزت "{}" يوم {} عبر MAZAR OMAN', 'I booked “{}” on {} with MAZAR OMAN'], ['+{} نقطة {}', '+{} points {}'], ['تعذّر تثبيت {} أُرسل دون اتصال: نفدت المقاعد قبل وصوله', "Couldn't secure {} sent while offline: it sold out before it arrived"],
     ['ألغى المزوّد حجز «{}»{}', 'The provider cancelled “{}”{}'], ['تم تسجيل حضورك في «{}». استمتع!', 'You are checked in for “{}”. Enjoy!'], ['أهلاً {}! أضفنا 50 نقطة ترحيبية إلى جوازك', 'Welcome {}! We added 50 welcome points to your passport'], ['مرحباً بعودتك يا {}', 'Welcome back, {}'],
-    ['عضو منذ {}', 'Member since {}'], ['حسابي: {}', 'My account: {}'], ['احجز {}', 'Book {}'], ['تم تطبيق {}', '{} applied'], ['استلمنا طلب مرشد لمسار "{}". سنتواصل معك خلال 24 ساعة', "We received your guide request for “{}”. We'll contact you within 24 hours"],
+    ['عضو منذ {}', 'Member since {}'], ['حسابي: {}', 'My account: {}'], ['احجز {}', 'Book {}'], ['رحلة {}', 'Trip {}'], ['تم تطبيق {}', '{} applied'], ['استلمنا طلب مرشد لمسار "{}". سنتواصل معك خلال 24 ساعة', "We received your guide request for “{}”. We'll contact you within 24 hours"],
     ['{}: {}', '{}: {}'], ['{} المفضلة', '{} favourites'], ['الرقم {}', 'Number {}'], ['{} نجوم', '{} stars'], ['المجموع{}', 'Subtotal{}'], ['إلى اللقاء يا {}', 'Goodbye, {}'], ['إلى اللقاء {}', 'Goodbye {}'],
     ['{} مقاعد', '{} seats'], ['{} مقعد', '{} seat'], ['يا {}! حجوزاتك محفوظة في حسابك', '{}! Your bookings are saved in your account'], ['{} (مكتمل)', '{} (full)'],
     /* provider */

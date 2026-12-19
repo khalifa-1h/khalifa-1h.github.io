@@ -280,7 +280,7 @@
     const patch = { status, updatedAt: TS(), ...extra };
     if (status === 'checked_in') patch.checkedInAt = TS();
     if (status !== 'cancelled_provider') patch.cancelReason = '';
-    try { await moveSeats(id, status, patch); toast({ checked_in: 'سُجّل الحضور', completed: 'انتهت التجربة', no_show: 'سُجّل: لم يحضر', cancelled_provider: 'أُلغي الحجز، وسيرى المسافر السبب', confirmed: 'عاد الحجز إلى «مؤكد»' }[status] || 'تم', ST[status][1]); return true; }
+    try { await moveSeats(id, status, patch); if (['no_show', 'cancelled_provider'].includes(status)) db().collection('reviews').doc(id).delete().catch(() => {}); toast({ checked_in: 'سُجّل الحضور', completed: 'انتهت التجربة', no_show: 'سُجّل: لم يحضر', cancelled_provider: 'أُلغي الحجز، وسيرى المسافر السبب', confirmed: 'عاد الحجز إلى «مؤكد»' }[status] || 'تم', ST[status][1]); return true; }
     catch (e) { console.warn(e); toast(e?.code === 'seats-full' ? 'لا تكفي المقاعد المتبقية في هذا الموعد لإعادة تفعيل الحجز' : e?.code === 'permission-denied' ? 'ليست لديك صلاحية على هذا الحجز' : 'تعذّر الحفظ، تحقق من الاتصال', 'warning-circle'); return false; }
   }
   /* عدّاد المقاعد: الإلغاء يعيد مقاعد الحجز إلى الموعد، وإعادة التفعيل تأخذها من جديد إن بقي متسع.
@@ -490,7 +490,7 @@
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   const r3 = n => Math.round(n * 1000) / 1000;
   let partner = null, isAdm = false, view = 'bookings', myExps = [], unsubMine = null, unsubRev = [], ed = null;
-  const rev = { partners: [], exps: [], live: [], active: [] };
+  const rev = { partners: [], exps: [], live: [], active: [], reviews: [] };
   const findExp = id => byId(id) || myExps.find(x => x.id === id) || [...rev.exps, ...rev.live].find(x => x.id === id);
 
   /* يبلّغ سكربت البريد (طلب جديد للمراجعة، أو قرار للشريك) */
@@ -817,8 +817,14 @@
     on(db().collection('experiences').where('status', '==', 'pending'), 'exps');
     on(db().collection('experiences').where('status', '==', 'published'), 'live');
     on(db().collection('partners').where('status', '==', 'approved'), 'active');
+    on(db().collection('reviews').orderBy('createdAt', 'desc').limit(50), 'reviews');
   }
   function paintRevN() { const n = rev.partners.length + rev.exps.length, el = $('#revN'); if (el) { el.hidden = !n; el.textContent = n; } }
+  /* آخر 50 تقييماً: صاحب المنصة يحذف المسيء أو المخالف */
+  const reviewRow = r => `<div class="rvrow"><div><b>${'★'.repeat(r.stars || 0)}<span class="off">${'★'.repeat(5 - (r.stars || 0))}</span></b> · ${esc(findExp(r.expId)?.title || r.expId)}
+      <small class="muted">${esc(r.name || '')} · ${esc(r.tripDate || '')} · EOM-${esc(r.id)}</small>${r.text ? `<p>${esc(r.text)}</p>` : ''}</div>
+      <button class="btn ghost sm bad" data-rvdel="${esc(r.id)}">${ic('trash')} ${rvArm === r.id ? 'اضغط للتأكيد' : 'حذف'}</button></div>`;
+  let rvArm = '';
   function partnerCard(pa) {
     const btn = (st, icon, t, cls) => `<button class="btn ${cls} sm" data-decide="partner|${pa.uid}|${st}">${ic(icon)} ${t}</button>`;
     return `<article class="rcard">
@@ -842,7 +848,8 @@
       sec('storefront', 'طلبات انضمام الشركاء', rev.partners, `<div class="rcards">${rev.partners.map(partnerCard).join('')}</div>`, 'لا توجد طلبات جديدة.') +
       sec('compass', 'تجارب بانتظار المراجعة', rev.exps, `<div class="ecards">${rev.exps.map(x => expCard(x, true)).join('')}</div>`, 'لا توجد تجارب بانتظار المراجعة.') +
       sec('check-circle', 'تجارب الشركاء المنشورة', rev.live, `<div class="ecards">${rev.live.map(x => expCard(x, true)).join('')}</div>`, 'لم تُنشر تجارب شركاء بعد.') +
-      sec('users-three', 'الشركاء المفعّلون', rev.active, `<div class="rcards">${rev.active.map(partnerCard).join('')}</div>`, 'لا يوجد شركاء مفعّلون بعد.');
+      sec('users-three', 'الشركاء المفعّلون', rev.active, `<div class="rcards">${rev.active.map(partnerCard).join('')}</div>`, 'لا يوجد شركاء مفعّلون بعد.') +
+      sec('star', 'التقييمات الحقيقية', rev.reviews, `<div class="rvlist">${rev.reviews.map(reviewRow).join('')}</div>`, 'لا توجد تقييمات.');
   }
   async function decide(kind, id, status, note) {
     if ((status === 'rejected' || status === 'suspended') && !note) { toast('اكتب ملاحظة توضّح السبب للشريك', 'chat-text'); return; }
@@ -860,6 +867,14 @@
   /* ---------- أحداث الشركاء ---------- */
   document.addEventListener('click', async ev => {
     const t = ev.target, q = sel => t.closest(sel);
+    const rvd = q('[data-rvdel]');
+    if (rvd && isAdm) {
+      const id = rvd.dataset.rvdel;
+      if (rvArm !== id) { rvArm = id; renderReview(); setTimeout(() => { if (rvArm === id) { rvArm = ''; if (view === 'review') renderReview(); } }, 4000); return; }
+      rvArm = '';
+      try { await db().collection('reviews').doc(id).delete(); toast('حُذف التقييم', 'trash'); } catch (e) { console.warn(e); toast('تعذّر حذف التقييم', 'warning-circle'); }
+      return;
+    }
     if (q('[data-recheck]')) { try { await user.reload(); await user.getIdToken(true); } catch {} return enter(); }
     if (q('[data-apply-edit]')) return renderApply();
     const v = q('[data-view]');

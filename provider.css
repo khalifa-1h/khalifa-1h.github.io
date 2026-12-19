@@ -276,3 +276,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .swap { justify-self: center; margin-top: 6px; }
 
 html[dir="ltr"] .ph-arrow-left, html[dir="ltr"] .ph-arrow-right, html[dir="ltr"] .ph-caret-left, html[dir="ltr"] .ph-caret-right { display: inline-block; transform: scaleX(-1); }
+.rvlist { display: grid; gap: 8px; }
+.rvrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg, #f7f3ea); }
+.rvrow b { color: #d9a441; } .rvrow b .off { color: #d8d2c4; }
+.rvrow small { display: block; } .rvrow p { margin: 6px 0 0; }

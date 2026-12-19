@@ -869,3 +869,13 @@ html[dir="ltr"] .hero-caption { left: auto; right: clamp(16px, 4vw, 48px); }
   #favBtn { display: none; } /* المفضلة متاحة في الشريط السفلي */
   .top-actions .lang-btn { width: 38px; height: 38px; }
 }
+/* التقييمات الحقيقية */
+.stars { color: var(--gold); letter-spacing: 1px; }
+.stars .off { color: var(--line); }
+.reviews-sum small { display: block; color: var(--ink-2); }
+.review .verified { display: inline-flex; align-items: center; gap: 3px; color: var(--ok); font-size: .74rem; font-weight: 600; }
+.rv-mine { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); }
+.rv-mine .review { border-bottom: 0; padding-bottom: 4px; }
+.rv-mine .row { display: flex; gap: 14px; }
+.rv-note { justify-content: flex-start; margin-top: 12px; }
+.rv-form small.muted { color: var(--ink-3); font-size: .78rem; }
