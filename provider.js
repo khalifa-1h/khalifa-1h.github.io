@@ -1,5 +1,5 @@
 /* =========================================================
-   Hiking Oman Explore — لوحة تحكم مزوّد الخدمة
+   MAZAR OMAN — لوحة تحكم مزوّد الخدمة
    تقرأ الحجوزات من Firestore (bookings) وتسمح للمزوّد بتأكيد الحضور
    والإلغاء وكتابة الملاحظات. الصلاحية: مستند providers/{البريد}
    ========================================================= */
@@ -67,7 +67,7 @@
      ========================================================= */
   function shell(inner, cls = '') {
     $('#app').innerHTML = `<div class="gate"><div class="gate-card ${cls}">${LOGO}<h1>بوابة مزوّدي الخدمة</h1>${inner}</div>
-      <a class="gate-back" href="./">${ic('arrow-right')} العودة إلى Hiking Oman Explore</a></div>`;
+      <a class="gate-back" href="./">${ic('arrow-right')} العودة إلى MAZAR OMAN</a></div>`;
   }
 
   let signup = false;
@@ -109,7 +109,7 @@
   function renderDash() {
     $('#app').innerHTML = `
       <header class="top">
-        <a class="brand" href="./" title="الموقع">${LOGO}<span><b>لوحة المزوّد</b><small>${esc(prov.name || 'Hiking Oman Explore')}</small></span></a>
+        <a class="brand" href="./" title="الموقع">${LOGO}<span><b>لوحة المزوّد</b><small>${esc(prov.name || 'MAZAR OMAN')}</small></span></a>
         ${partner?.status === 'approved' || isAdm ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
@@ -499,7 +499,7 @@
   /* ---------- طلب الانضمام ---------- */
   function renderApply() {
     const pa = partner || {}, edit = !!partner;
-    shell(`<p class="muted">${edit ? 'عدّل بيانات منشأتك ثم احفظ.' : 'سجّل منشأتك لتعرض تجاربك على Hiking Oman Explore وتستقبل حجوزاتها مباشرة. نراجع الطلب ونفعّل حسابك، ثم تضيف تجاربك بأسعارك.'}</p>
+    shell(`<p class="muted">${edit ? 'عدّل بيانات منشأتك ثم احفظ.' : 'سجّل منشأتك لتعرض تجاربك على MAZAR OMAN وتستقبل حجوزاتها مباشرة. نراجع الطلب ونفعّل حسابك، ثم تضيف تجاربك بأسعارك.'}</p>
       <form id="applyForm" class="form" novalidate>
         <label>اسم المنشأة أو العلامة التجارية<input id="aName" maxlength="80" required value="${esc(pa.name || '')}"></label>
         <div class="two"><label>اسم المسؤول<input id="aContact" maxlength="60" required value="${esc(pa.contact || user.displayName || '')}"></label>
