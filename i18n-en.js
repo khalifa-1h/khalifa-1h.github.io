@@ -156,6 +156,7 @@
     'أُغلق الموعد ولن يُقبل عليه حجز جديد': 'Closed: no new bookings will be accepted', 'فُتح الموعد للحجز': 'Opened for booking',
     'لا تملك صلاحية إدارة مواعيد هذه التجربة': "You don't have permission to manage this experience's times", 'تعذّر الحفظ، تحقق من الاتصال وحاول مرة أخرى': "Couldn't save. Check your connection and try again",
     'لا توجد تجارب منشورة لإدارة مواعيدها': 'No published experiences to manage', 'التجربة': 'Experience',
+    'دليل كل التجارب': 'All experiences guide', 'نُسخ رابط التجربة للمشاركة': 'Experience link copied for sharing',
     'حجز مؤكد': 'Verified booking', 'رحلة': 'Trip', 'تعديل تقييمك': 'Edit your review', 'اسمك كما يظهر': 'Your name as shown', 'كيف كانت التجربة؟ (اختياري)': 'How was it? (optional)',
     'حفظ التعديل': 'Save changes', 'يظهر تقييمك مع الاسم المكتوب أعلاه وتاريخ رحلتك فقط.': 'Your review shows only the name above and your trip date.',
     'لا توجد تقييمات بعد. التقييمات هنا من مسافرين حجزوا التجربة فعلاً.': 'No reviews yet. Reviews here come only from travellers who actually booked.',

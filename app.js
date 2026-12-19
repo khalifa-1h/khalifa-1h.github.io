@@ -1839,9 +1839,14 @@
       const sh = t.closest('[data-share]');
       if (sh) {
         const e = byId(sh.dataset.share);
+        // التجارب المدمجة لها صفحة ثابتة بمعاينة جميلة عند المشاركة؛ تجارب الشركاء تفتح من الرابط المباشر
+        const base = new URL('./', location.href).href;
+        const link = e.partner ? `${base}#exp=${e.id}` : `${base}${EN ? 'en/' : ''}x/${e.id}/`;
         const text = `${e.title}: ${e.tagline} (MAZAR OMAN)`;
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('نُسخ وصف التجربة للمشاركة', 'copy')).catch(() => toast(text, 'share-network'));
-        else toast(text, 'share-network');
+        if (navigator.share) { navigator.share({ title: e.title, text, url: link }).catch(() => {}); return; }
+        const all = text + '\n' + link;
+        if (navigator.clipboard) navigator.clipboard.writeText(all).then(() => toast('نُسخ رابط التجربة للمشاركة', 'copy')).catch(() => toast(all, 'share-network'));
+        else toast(all, 'share-network');
         return;
       }
 
@@ -1889,6 +1894,7 @@
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay(); cloudResume();
+  if (EN) document.querySelectorAll('[data-pages]').forEach(a => { a.href = 'en/x/'; });
   fetchPartners().catch(e => console.warn('partners', e));
   fetchReviews();
 
