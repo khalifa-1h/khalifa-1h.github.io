@@ -1,5 +1,5 @@
 /* =========================================================
-   Explore OM — منطق التطبيق v2
+   Hiking Oman Explore — منطق التطبيق v2
    ========================================================= */
 {
   'use strict';
@@ -435,7 +435,7 @@
 
   /* ---------- أسئلة شائعة عامة ---------- */
   const FAQ_MAIN = [
-    ['هل الخدمة متاحة خارج سلطنة عُمان؟', 'لا. منصة استكشف عُمان تقدم تجارب داخل السلطنة فقط، مع شركاء ومرشدين محليين مرخّصين.'],
+    ['هل الخدمة متاحة خارج سلطنة عُمان؟', 'لا. منصة Hiking Oman Explore تقدم تجارب داخل السلطنة فقط، مع شركاء ومرشدين محليين مرخّصين.'],
     ['كيف يعمل "احجز الآن وادفع لاحقاً"؟', 'تثبّت مكانك بدون دفع مسبق، وتدفع قبل الموعد أو عند نقطة التجمع حسب الخيار الذي تختاره.'],
     ['هل يمكنني إلغاء الحجز؟', 'نعم، الإلغاء مجاني حتى 24 ساعة قبل الموعد من صفحة "حجوزاتي".'],
     ['كيف أستخدم تذكرتي؟', 'تظهر تذكرتك برمز QR في "حجوزاتي". أظهرها للمرشد أو عند البوابة.'],
@@ -691,7 +691,7 @@
   const gcal = b => {
     const e = byId(b.expId), d = b.date.replace(/-/g, ''), t = b.time.replace(':', '');
     const [h, m] = b.time.split(':').map(Number), endH = pad(Math.min(23, h + Math.ceil(flags(e).durH || 2)));
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' — استكشف عُمان')}&dates=${d}T${t}00/${d}T${endH}${pad(m)}00&ctz=Asia/Muscat&location=${encodeURIComponent(e.meet)}&details=${encodeURIComponent('رقم الحجز: EOM-' + b.id)}`;
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + ' — Hiking Oman Explore')}&dates=${d}T${t}00/${d}T${endH}${pad(m)}00&ctz=Asia/Muscat&location=${encodeURIComponent(e.meet)}&details=${encodeURIComponent('رقم الحجز: EOM-' + b.id)}`;
   };
 
   function showDone(list, gained, before, lvlBefore) {
@@ -706,7 +706,7 @@
       ${nb.length ? `<p><b>شارات جديدة:</b> ${nb.map(id => BADGES.find(x => x.id === id).name).join('، ')}</p>` : ''}
       <div class="done-actions">
         <a class="btn btn-outline" href="${gcal(list[0])}" target="_blank" rel="noopener">${ic('calendar-plus')} أضف للتقويم</a>
-        <a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(`حجزت "${byId(list[0].expId).title}" يوم ${list[0].date} عبر استكشف عُمان`)}" target="_blank" rel="noopener">${ic('whatsapp-logo')} شارك</a>
+        <a class="btn btn-outline" href="https://wa.me/?text=${encodeURIComponent(`حجزت "${byId(list[0].expId).title}" يوم ${list[0].date} عبر Hiking Oman Explore`)}" target="_blank" rel="noopener">${ic('whatsapp-logo')} شارك</a>
         <button class="btn btn-primary" data-drawer="bookings">${ic('ticket')} حجوزاتي</button>
       </div></div>`;
     views.length = 0; views.push({ t: 'done', html });
@@ -882,7 +882,7 @@
     $('#sheetCard').innerHTML = `${top(login ? 'تسجيل الدخول' : 'إنشاء حساب')}
       <div class="auth">
         <aside class="auth-art">${img('u-desert-stars', 'sharqiya', '')}
-          <div class="auth-art-in">${LOGO('xl')}<h2>استكشف عُمان معنا</h2><p>حسابك بوابتك لكل مغامرات السلطنة.</p>
+          <div class="auth-art-in">${LOGO('xl')}<h2>Hiking Oman Explore</h2><p>حسابك بوابتك لكل مغامرات السلطنة.</p>
             <ul>${perks.map(([i, t]) => `<li>${ic(i, 'ph-duotone')}<span>${t}</span></li>`).join('')}</ul></div>
         </aside>
         <section class="auth-card">
@@ -1293,7 +1293,7 @@
           ${row('data-drawer="favs"', 'heart', 'المفضلة', `${state.favs.length} تجربة محفوظة`)}
           ${row('data-go-passport', 'identification-badge', 'جواز المستكشف', `${LEVELS[li].name} · ${p.toLocaleString(LOC)} نقطة`)}
           ${editing ? '' : row('data-pf-edit', 'user-gear', 'تعديل بياناتي', 'الاسم، الجوال، البريد')}
-          ${row('data-drawer="about"', 'info', 'عن المنصة', 'استكشف عُمان · داخل السلطنة فقط')}
+          ${row('data-drawer="about"', 'info', 'عن المنصة', 'Hiking Oman Explore · داخل السلطنة فقط')}
         </div>
         <button class="btn btn-outline btn-block pf-out" data-signout>${ic('sign-out')} تسجيل الخروج</button>
         ${u.cloud ? `<button class="linkbtn bad pf-del" data-delete-account>${ic('trash')} حذف حسابي نهائياً</button>` : ''}
@@ -1341,7 +1341,7 @@
         Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => !c.page).map(c => `<div class="credit-row">${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}</div>`).join('');
     } else if (mode === 'about') {
       $('#drawerTitle').textContent = 'عن المنصة';
-      body.innerHTML = `<p><b>استكشف عُمان</b> منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط.</p><p style="color:var(--ink-2)">مستوحاة من أفضل الممارسات في منصات التجارب العالمية: البحث الذكي، عرض الخريطة، الباقات والإضافات، الدفع اللاحق، التذاكر الرقمية، وبرنامج الولاء.</p><div class="notice">${ic('info', 'ph-duotone')}<span>هذا نموذج تفاعلي. الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية، ولا يتم أي دفع فعلي.</span></div>`;
+      body.innerHTML = `<p><b>Hiking Oman Explore</b> منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط.</p><p style="color:var(--ink-2)">مستوحاة من أفضل الممارسات في منصات التجارب العالمية: البحث الذكي، عرض الخريطة، الباقات والإضافات، الدفع اللاحق، التذاكر الرقمية، وبرنامج الولاء.</p><div class="notice">${ic('info', 'ph-duotone')}<span>هذا نموذج تفاعلي. الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية، ولا يتم أي دفع فعلي.</span></div>`;
     } else if (mode.startsWith('ticket:')) {
       const b = state.bookings.find(x => x.id === mode.slice(7)); if (!b) return;
       $('#drawerTitle').textContent = 'تذكرتك';
@@ -1600,7 +1600,7 @@
       const sh = t.closest('[data-share]');
       if (sh) {
         const e = byId(sh.dataset.share);
-        const text = `${e.title}: ${e.tagline} (استكشف عُمان)`;
+        const text = `${e.title}: ${e.tagline} (Hiking Oman Explore)`;
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('نُسخ وصف التجربة للمشاركة', 'copy')).catch(() => toast(text, 'share-network'));
         else toast(text, 'share-network');
         return;
