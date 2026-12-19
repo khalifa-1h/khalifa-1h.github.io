@@ -170,15 +170,18 @@
      في السحابة: لكل تجربة وتاريخ وموعد مستند slots/{exp}_{date}_{hhmm} فيه عدد المقاعد المحجوزة (taken).
      قواعد الأمان ترفض أي حجز يتجاوز السعة، وتفرض تحديث العدّاد مع كل حجز أو إلغاء في العملية نفسها. */
   const SLOTS = {}; // معرّف الموعد ← المقاعد المحجوزة
+  const CLOSED = new Set(); // مواعيد أغلقها المزوّد (closed: true في مستند الموعد)
+  const putSlot = (sid, taken, closed) => { if (closed) CLOSED.add(sid); else CLOSED.delete(sid); SLOTS[sid] = closed ? 1e9 : taken; };
   const slotId = (expId, date, time) => `${expId}_${date}_${String(time).replace(':', '')}`;
   const pax = b => (b.adults | 0) + (b.kids | 0);
   const slotLeft = (e, date, time) => Math.max(0, e.seats - (SLOTS[slotId(e.id, date, time)] || 0));
+  const isClosed = (e, date, time) => CLOSED.has(slotId(e.id, date, time));
   const slotRef = sid => `projects/${FSCFG.projectId}/databases/(default)/documents/slots/${sid}`;
   async function fsSlots(where) {
     const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: await fsHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'slots' }], where, select: { fields: [{ fieldPath: 'taken' }] }, limit: 1000 } }) });
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'slots' }], where, select: { fields: [{ fieldPath: 'taken' }, { fieldPath: 'closed' }] }, limit: 1000 } }) });
     if (!r.ok) throw new Error('slots ' + r.status);
-    (await r.json()).forEach(x => { if (x.document) SLOTS[x.document.name.split('/').pop()] = Number(fsVal(x.document.fields?.taken)) || 0; });
+    (await r.json()).forEach(x => { if (x.document) putSlot(x.document.name.split('/').pop(), Number(fsVal(x.document.fields?.taken)) || 0, x.document.fields?.closed?.booleanValue === true); });
   }
   const slotsAt = {};
   /* مواعيد تجربة واحدة من اليوم فصاعداً (نطاق على معرّف المستند، فلا يحتاج فهرساً مركّباً) */
@@ -742,7 +745,7 @@
       ${e.reviews && !e.realRev ? `<div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>` : ''}
       <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (seasonal(e) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
       <div><span class="l">التاريخ · ${nice(b.date, { month: 'long', year: 'numeric' })}</span><div class="dates">${days.map(d => { const s = seatsOn(e, d), dt = parse(d); return `<button class="date ${d === b.date ? 'on' : ''}" data-date="${d}" ${s ? '' : 'disabled'} aria-label="${nice(d)}"><small>${DAYS[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="av-dot ${s && s <= 5 ? 'low' : ''}" ${s ? '' : 'style="visibility:hidden"'}></span></button>`; }).join('')}</div></div>
-      <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => { const s = seatsOn(e, b.date, t); return `<button data-t="${t}" class="${t === b.time ? 'on' : ''}" ${s ? '' : 'disabled'} aria-label="${t}${s ? '' : ' (مكتمل)'}">${t}${s ? '' : ' · مكتمل'}</button>`; }).join('')}</div></div>
+      <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => { const s = seatsOn(e, b.date, t); return `<button data-t="${t}" class="${t === b.time ? 'on' : ''}" ${s ? '' : 'disabled'} aria-label="${t}${s ? '' : isClosed(e, b.date, t) ? ' (مغلق)' : ' (مكتمل)'}">${t}${s ? '' : isClosed(e, b.date, t) ? ' · مغلق' : ' · مكتمل'}</button>`; }).join('')}</div></div>
       <div class="pax"><span class="l" style="margin:0">المشاركون</span>
         <div class="pax-row"><span><b>بالغون</b><small>13 سنة فأكثر</small></span><div class="stepper"><button data-pax="adults" data-d="-1" ${b.adults <= 1 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.adults}</b><button data-pax="adults" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>
         ${F.family ? `<div class="pax-row"><span><b>أطفال</b><small>4–12 سنة · نصف السعر</small></span><div class="stepper"><button data-pax="kids" data-d="-1" ${b.kids <= 0 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.kids}</b><button data-pax="kids" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>` : ''}
@@ -1286,8 +1289,8 @@
     b.tried = 1;
     await seatTx(db, async tx => {
       const s = await tx.get(sRef), taken = s.exists ? (s.data().taken | 0) : 0;
-      SLOTS[sid] = taken;
-      if (taken + n > e.seats) throw Object.assign(new Error('seats full'), { code: 'seats-full' });
+      putSlot(sid, taken, s.exists && s.data().closed === true);
+      if (CLOSED.has(sid) || taken + n > e.seats) throw Object.assign(new Error('seats full'), { code: 'seats-full' });
       tx.set(bRef, { ...bookingDoc(b, u.uid), slot: sid });
       if (s.exists) tx.update(sRef, { taken: taken + n, last: b.id });
       else tx.set(sRef, { expId: b.expId, date: b.date, time: b.time, taken: n, last: b.id });

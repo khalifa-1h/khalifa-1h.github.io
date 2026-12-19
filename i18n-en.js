@@ -79,7 +79,7 @@
     'اسمك (اختياري)': 'Your name (optional)', 'اسمك': 'Your name', 'كيف كانت التجربة؟': 'How was it?', 'تقييمك': 'Your rating', 'إغلاق والعودة للرئيسية': 'Close and go home',
 
     /* booking panel */
-    'التذكرة': 'Ticket', 'تذكرة': 'Ticket', '(مكتمل)': '(full)', '· مكتمل': '· full', 'مكتمل': 'Completed', 'أطفال': 'Children', '4–12 سنة · نصف السعر': 'Ages 4–12 · half price',
+    'التذكرة': 'Ticket', 'تذكرة': 'Ticket', '(مكتمل)': '(full)', '· مكتمل': '· full', '(مغلق)': '(closed)', '· مغلق': '· closed', 'مغلق': 'Closed', 'مكتمل': 'Completed', 'أطفال': 'Children', '4–12 سنة · نصف السعر': 'Ages 4–12 · half price',
     'مقعد': 'seat', 'مقاعد': 'seats', 'هذا الموعد': 'this time slot', 'هذا اليوم': 'this day', 'إضافات اختيارية': 'Optional extras', 'الإضافات': 'Extras', 'اختر الباقة': 'Choose a package',
     'الموعد': 'Time', 'المشاركون': 'Participants', 'بالغون': 'Adults', '13 سنة فأكثر': 'Age 13+', 'الإجمالي': 'Total', 'أقل': 'Fewer', 'أكثر': 'More', 'اختر موعداً': 'Choose a time',
     'احجز الآن': 'Book now', 'لن يتم خصم أي مبلغ الآن · إلغاء مجاني': 'You won’t be charged now · Free cancellation', 'عرض الشتاء 15%': 'Winter offer 15%',
@@ -149,6 +149,13 @@
     'عاد الاتصال بالإنترنت': 'Back online', 'اضغط للتأكيد': 'Tap to confirm', '! حجوزاتك محفوظة في حسابك': '! Your bookings are saved in your account', '! سُجّل خروجك': '! You are signed out',
     'الرقم': 'Number', 'مرشد': 'Guide',
     'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لتقييم رحلتك': 'Open the link on the device you booked from, or sign in to review your trip',
+    'التقويم': 'Calendar', 'تقويم المواعيد': 'Availability calendar', 'لا تعمل': 'Not running', 'مغلق جزئياً': 'Partly closed', 'متاح': 'Open', 'فتح': 'Open',
+    'أغلق يوماً أو موعداً لا تستطيع تقديم التجربة فيه، فلا يُقبل عليه أي حجز جديد. الحجوزات القائمة تبقى كما هي.': 'Close a day or time you cannot run the experience, and no new bookings will be accepted for it. Existing bookings stay as they are.',
+    'الشهر السابق': 'Previous month', 'الشهر التالي': 'Next month', 'اختر يوماً لإغلاق مواعيده أو فتحها.': 'Pick a day to close or open its times.',
+    'فتح اليوم كاملاً': 'Open the whole day', 'إغلاق اليوم كاملاً': 'Close the whole day', 'عليه حجوزات قائمة لم تُلغَ': 'Has existing bookings that were not cancelled',
+    'أُغلق الموعد ولن يُقبل عليه حجز جديد': 'Closed: no new bookings will be accepted', 'فُتح الموعد للحجز': 'Opened for booking',
+    'لا تملك صلاحية إدارة مواعيد هذه التجربة': "You don't have permission to manage this experience's times", 'تعذّر الحفظ، تحقق من الاتصال وحاول مرة أخرى': "Couldn't save. Check your connection and try again",
+    'لا توجد تجارب منشورة لإدارة مواعيدها': 'No published experiences to manage', 'التجربة': 'Experience',
     'حجز مؤكد': 'Verified booking', 'رحلة': 'Trip', 'تعديل تقييمك': 'Edit your review', 'اسمك كما يظهر': 'Your name as shown', 'كيف كانت التجربة؟ (اختياري)': 'How was it? (optional)',
     'حفظ التعديل': 'Save changes', 'يظهر تقييمك مع الاسم المكتوب أعلاه وتاريخ رحلتك فقط.': 'Your review shows only the name above and your trip date.',
     'لا توجد تقييمات بعد. التقييمات هنا من مسافرين حجزوا التجربة فعلاً.': 'No reviews yet. Reviews here come only from travellers who actually booked.',
@@ -227,6 +234,7 @@
   };
 
   I.nums = {
+    '# / # محجوز': '# / # booked',
     'تبقّى # مقاعد': n => `Only ${pl(n, 'seat', 'seats')} left`, '# تجربة': n => pl(n, 'experience', 'experiences'), 'عرض # تجربة': n => `Show ${pl(n, 'experience', 'experiences')}`,
     '# نقطة': '# points', '+# نقطة': '+# points', 'خصم #%': '#% off', '· خصم #%': '· #% off', '(# تقييم)': n => `(${pl(n, 'review', 'reviews')})`, '# تقييم (بيانات تجريبية)': '# reviews (sample data)', '# تقييم من مسافرين حجزوا عبر المنصة': n => `${pl(n, 'review', 'reviews')} from travellers who booked here`,
     '# تقييم (بيانات تجريبية) · لا توجد تقييمات حقيقية بعد': '# reviews (sample data) · no real reviews yet',
@@ -252,7 +260,7 @@
     ['· ترقّيت إلى "{}"', '· You reached “{}”'], ['حجزت "{}" يوم {} عبر MAZAR OMAN', 'I booked “{}” on {} with MAZAR OMAN'], ['+{} نقطة {}', '+{} points {}'], ['تعذّر تثبيت {} أُرسل دون اتصال: نفدت المقاعد قبل وصوله', "Couldn't secure {} sent while offline: it sold out before it arrived"],
     ['ألغى المزوّد حجز «{}»{}', 'The provider cancelled “{}”{}'], ['تم تسجيل حضورك في «{}». استمتع!', 'You are checked in for “{}”. Enjoy!'], ['أهلاً {}! أضفنا 50 نقطة ترحيبية إلى جوازك', 'Welcome {}! We added 50 welcome points to your passport'], ['مرحباً بعودتك يا {}', 'Welcome back, {}'],
     ['عضو منذ {}', 'Member since {}'], ['حسابي: {}', 'My account: {}'], ['احجز {}', 'Book {}'], ['رحلة {}', 'Trip {}'], ['تم تطبيق {}', '{} applied'], ['استلمنا طلب مرشد لمسار "{}". سنتواصل معك خلال 24 ساعة', "We received your guide request for “{}”. We'll contact you within 24 hours"],
-    ['{}: {}', '{}: {}'], ['{} المفضلة', '{} favourites'], ['الرقم {}', 'Number {}'], ['{} نجوم', '{} stars'], ['المجموع{}', 'Subtotal{}'], ['إلى اللقاء يا {}', 'Goodbye, {}'], ['إلى اللقاء {}', 'Goodbye {}'],
+    ['{}: {}', (a, b) => /\d$/.test(a) && /^\d/.test(b) ? a + ':' + b : a + ': ' + b], // لا نفصل الساعة 09:00 ['{} المفضلة', '{} favourites'], ['الرقم {}', 'Number {}'], ['{} نجوم', '{} stars'], ['المجموع{}', 'Subtotal{}'], ['إلى اللقاء يا {}', 'Goodbye, {}'], ['إلى اللقاء {}', 'Goodbye {}'],
     ['{} مقاعد', '{} seats'], ['{} مقعد', '{} seat'], ['يا {}! حجوزاتك محفوظة في حسابك', '{}! Your bookings are saved in your account'], ['{} (مكتمل)', '{} (full)'],
     /* provider */
     ['كلمة المرور{}', 'Password{}'], ['{} ضيف', '{} guests'], ['{}: {} ضيف', '{}: {} guests'], ['سبب الإلغاء: {}', 'Cancellation reason: {}'], ['{} بالغ{}', '{} adults{}'], ['لا يوجد حجز بالرمز EOM-{} ضمن تجاربك', 'No booking EOM-{} in your experiences'],

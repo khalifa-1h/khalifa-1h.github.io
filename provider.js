@@ -113,7 +113,7 @@
     $('#app').innerHTML = `
       <header class="top">
         <a class="brand" href="./" title="الموقع">${LOGO}<span><b>لوحة المزوّد</b><small>${esc(prov.name || 'MAZAR OMAN')}</small></span></a>
-        ${partner?.status === 'approved' || isAdm ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
+        ${partner?.status === 'approved' || isAdm || calExps().length ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${calExps().length ? tabBtn('cal', 'calendar-dots', 'التقويم') : ''}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
           <button class="btn ghost sm" data-lang-toggle data-noi18n lang="${L10N.en ? 'ar' : 'en'}" title="${L10N.en ? 'العربية' : 'English'}">${L10N.en ? 'ع' : 'EN'}</button>
@@ -133,6 +133,7 @@
     if (view === 'exps') renderMine();
     else if (view === 'edit') renderEditor();
     else if (view === 'review') renderReview();
+    else if (view === 'cal') renderCal();
     else { view = 'bookings'; renderBookings(); }
     paintRevN();
   }
@@ -505,6 +506,7 @@
   /* من يدخل اللوحة: مزوّد معتمد قديم، أو شريك مفعّل، أو صاحب طلب، أو مستخدم جديد */
   async function enter() {
     unsub?.(); unsub = null; unsubMine?.(); unsubMine = null; unsubRev.forEach(f => f()); unsubRev = [];
+    cal.unsub?.(); Object.assign(cal, { exp: '', month: '', day: '', slots: {}, key: '', unsub: null, busy: false, others: [] });
     all = []; sel = null; myExps = []; ed = null; view = 'bookings'; partner = null; isAdm = false; prov = null;
     Object.keys(rev).forEach(k => { rev[k] = []; });
     if (!user) return renderLogin();
@@ -523,6 +525,7 @@
     renderDash(); subscribe(); paintBell();
     if (partner?.status === 'approved') watchMine();
     if (isAdm) watchReview();
+    if (prov.all) db().collection('experiences').where('status', '==', 'published').get().then(sn => { cal.others = sn.docs.map(d => d.data()); if (view === 'cal') renderCal(); }).catch(() => {});
     if (canNotify && Notification.permission === 'default' && !N.asked) { N.asked = true; saveN(); setTimeout(() => toggleBell(true), 900); }
   }
 
@@ -580,6 +583,7 @@
     unsubMine = db().collection('experiences').where('ownerUid', '==', user.uid).onSnapshot(sn => {
       myExps = sn.docs.map(d => d.data()).sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
       if (view === 'exps') renderMine(); else if (view === 'bookings' && $('#list')) renderBookings();
+      if (!$('.tabs [data-view="cal"]') && calExps().length) renderDash(); else if (view === 'cal') renderCal();
     }, e => console.warn('my experiences', e));
   }
   function renderMine() {
@@ -808,6 +812,97 @@
   }
 
   /* ---------- المراجعة (صاحب المنصة) ---------- */
+/* ---------- تقويم المواعيد: يغلق المزوّد يوماً أو موعداً فلا يُقبل عليه حجز جديد ----------
+     الإغلاق علامة closed في مستند الموعد نفسه (slots)، وقواعد الأمان ترفض أي حجز على موعد مغلق */
+  const cal = { exp: '', month: '', day: '', slots: {}, key: '', unsub: null, busy: false, others: [] };
+  const expName = x => (L10N.en && x.en) || x.title || x.id;
+  function calExps() {
+    if (!prov) return [];
+    const base = typeof EXPERIENCES !== 'undefined' ? EXPERIENCES : [];
+    const L = prov.all ? [...base, ...cal.others] : prov.partner ? [] : (prov.exps || []).map(byId).filter(Boolean);
+    myExps.filter(x => x.status === 'published').forEach(x => { if (!L.some(e => e.id === x.id)) L.push(x); });
+    return L.filter((x, i) => L.findIndex(y => y.id === x.id) === i && (x.times || []).length);
+  }
+  const sidOf = (e, d, t) => `${e.id}_${d}_${t.replace(':', '')}`;
+  const capOf = e => e.seats | 0;
+  function watchCal(e) {
+    const key = e.id + '|' + cal.month; if (cal.key === key) return;
+    cal.unsub?.(); cal.key = key; cal.slots = {};
+    const FP = firebase.firestore.FieldPath.documentId();
+    cal.unsub = db().collection('slots').where(FP, '>=', `${e.id}_${cal.month}-01`).where(FP, '<', `${e.id}_${cal.month}-32`).onSnapshot(sn => {
+      cal.slots = {}; sn.docs.forEach(d => { cal.slots[d.id] = d.data(); });
+      if (view === 'cal') renderCal();
+    }, err => console.warn('calendar', err));
+  }
+  function dayInfo(e, d) {
+    const days = Array.isArray(e.days) && e.days.length ? e.days : [0, 1, 2, 3, 4, 5, 6];
+    const off = !days.includes(new Date(d + 'T12:00').getDay());
+    const sl = e.times.map(t => cal.slots[sidOf(e, d, t)] || {});
+    const closed = sl.filter(x => x.closed === true).length, taken = sl.reduce((n, x) => n + (x.taken | 0), 0);
+    return { off, past: d < today(), closed, all: closed === e.times.length, taken };
+  }
+  function renderCal() {
+    const L = calExps();
+    if (!L.length) { $('#main').innerHTML = `<section class="panel"><div class="empty">${ic('calendar-x', 'ph-duotone')}<h3>لا توجد تجارب منشورة لإدارة مواعيدها</h3></div></section>`; return; }
+    if (!L.some(e => e.id === cal.exp)) { cal.exp = L[0].id; cal.day = ''; }
+    const e = L.find(x => x.id === cal.exp), now = today().slice(0, 7);
+    if (!cal.month || cal.month < now) cal.month = now;
+    watchCal(e);
+    const [y, m] = cal.month.split('-').map(Number), first = new Date(y, m - 1, 1), nDays = new Date(y, m, 0).getDate();
+    const lastMonth = iso(new Date(new Date().getFullYear(), new Date().getMonth() + 11, 1)).slice(0, 7);
+    const heads = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(LOC, { weekday: 'short' }));
+    let cells = '<span class="cal-pad"></span>'.repeat(first.getDay());
+    for (let i = 1; i <= nDays; i++) {
+      const d = `${cal.month}-${String(i).padStart(2, '0')}`, f = dayInfo(e, d);
+      const st = f.past ? 'past' : f.off ? 'off' : f.all ? 'closed' : f.closed ? 'part' : 'open';
+      const lab = { past: '', off: 'لا تعمل', closed: 'مغلق', part: 'مغلق جزئياً', open: '' }[st];
+      cells += `<button type="button" class="cal-day ${st}${d === cal.day ? ' sel' : ''}" data-cal-day="${d}" ${f.past || f.off ? 'disabled' : ''} aria-label="${nice(d)}${lab ? ' · ' + lab : ''}">
+        <b>${i}</b>${lab ? `<small>${lab}</small>` : ''}${f.taken ? `<em>${ic('user', 'ph-fill')}${f.taken}</em>` : ''}</button>`;
+    }
+    $('#main').innerHTML = `<section class="panel">
+      <div class="ph"><h2>${ic('calendar-dots', 'ph-duotone')} تقويم المواعيد</h2>
+        <select class="inp sel" id="calExp" aria-label="التجربة">${L.map(x => `<option value="${esc(x.id)}" ${x.id === e.id ? 'selected' : ''}>${esc(expName(x))}</option>`).join('')}</select></div>
+      <p class="muted">أغلق يوماً أو موعداً لا تستطيع تقديم التجربة فيه، فلا يُقبل عليه أي حجز جديد. الحجوزات القائمة تبقى كما هي.</p>
+      <div class="cal-nav">
+        <button class="btn ghost sm" data-cal-month="-1" ${cal.month <= now ? 'disabled' : ''} aria-label="الشهر السابق">${ic('caret-right')}</button>
+        <b>${first.toLocaleDateString(LOC, { month: 'long', year: 'numeric' })}</b>
+        <button class="btn ghost sm" data-cal-month="1" ${cal.month >= lastMonth ? 'disabled' : ''} aria-label="الشهر التالي">${ic('caret-left')}</button>
+      </div>
+      <div class="cal-grid">${heads.map(h => `<span class="cal-h">${h}</span>`).join('')}${cells}</div>
+      <div class="cal-key"><span><i class="k open"></i> متاح</span><span><i class="k part"></i> مغلق جزئياً</span><span><i class="k closed"></i> مغلق</span><span><i class="k off"></i> لا تعمل</span></div>
+      ${cal.day ? dayPanel(e, cal.day) : `<p class="muted cal-hint">${ic('hand-pointing')} اختر يوماً لإغلاق مواعيده أو فتحها.</p>`}
+    </section>`;
+  }
+  function dayPanel(e, d) {
+    const f = dayInfo(e, d), cap = capOf(e);
+    const rows = e.times.map(t => {
+      const x = cal.slots[sidOf(e, d, t)] || {}, c = x.closed === true, n = x.taken | 0;
+      return `<div class="cal-slot ${c ? 'closed' : ''}"><b dir="ltr">${esc(t)}</b>
+        <span>${n} / ${cap} محجوز${c ? ` · <strong>مغلق</strong>` : ''}${c && n ? `<small class="warn">${ic('warning')} عليه حجوزات قائمة لم تُلغَ</small>` : ''}</span>
+        <button class="btn ${c ? 'ghost' : 'bad'} sm" data-cal-slot="${esc(t)}|${c ? 'open' : 'close'}" ${cal.busy ? 'disabled' : ''}>${ic(c ? 'lock-open' : 'lock')} ${c ? 'فتح' : 'إغلاق'}</button></div>`;
+    }).join('');
+    return `<div class="cal-panel"><div class="ph"><h3>${esc(nice(d))}</h3>
+      <button class="btn ${f.all ? 'ghost' : 'bad'} sm" data-cal-all="${f.all ? 'open' : 'close'}" ${cal.busy ? 'disabled' : ''}>${ic(f.all ? 'lock-open' : 'lock')} ${f.all ? 'فتح اليوم كاملاً' : 'إغلاق اليوم كاملاً'}</button></div>
+      ${rows}</div>`;
+  }
+  async function setClosed(e, d, times, closed) {
+    cal.busy = true; renderCal();
+    try {
+      for (const t of times) {
+        const ref = db().collection('slots').doc(sidOf(e, d, t));
+        await db().runTransaction(async tx => {
+          const s = await tx.get(ref);
+          if (s.exists) { if ((s.data().closed === true) !== closed) tx.update(ref, { closed }); }
+          else if (closed) tx.set(ref, { expId: e.id, date: d, time: t, taken: 0, last: '', closed: true });
+        });
+      }
+      toast(closed ? 'أُغلق الموعد ولن يُقبل عليه حجز جديد' : 'فُتح الموعد للحجز', closed ? 'lock' : 'lock-open');
+    } catch (err) {
+      console.warn(err);
+      toast(err?.code === 'permission-denied' ? 'لا تملك صلاحية إدارة مواعيد هذه التجربة' : 'تعذّر الحفظ، تحقق من الاتصال وحاول مرة أخرى', 'warning-circle');
+    } finally { cal.busy = false; if (view === 'cal') renderCal(); }
+  }
+
   function watchReview() {
     const on = (q, k) => unsubRev.push(q.onSnapshot(sn => {
       rev[k] = sn.docs.map(d => d.data()).sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
@@ -883,6 +978,14 @@
       if (view === 'edit' && v.dataset.view === 'exps') return;
       closeDrawer(); view = v.dataset.view; ed = null; paintView(); return;
     }
+    const cd = q('[data-cal-day]'); if (cd) { cal.day = cal.day === cd.dataset.calDay ? '' : cd.dataset.calDay; return renderCal(); }
+    const cm = q('[data-cal-month]'); if (cm) { const [y, m] = cal.month.split('-').map(Number); cal.month = iso(new Date(y, m - 1 + +cm.dataset.calMonth, 1)).slice(0, 7); cal.day = ''; return renderCal(); }
+    const cs = q('[data-cal-slot]'), ca = q('[data-cal-all]');
+    if ((cs || ca) && !cal.busy) {
+      const e = calExps().find(x => x.id === cal.exp); if (!e || !cal.day) return;
+      if (cs) { const [t, act] = cs.dataset.calSlot.split('|'); return setClosed(e, cal.day, [t], act === 'close'); }
+      return setClosed(e, cal.day, e.times, ca.dataset.calAll === 'close');
+    }
     if (q('[data-new-exp]')) return openEditor();
     const ee = q('[data-edit-exp]'); if (ee) return openEditor(ee.dataset.editExp);
     const es = q('[data-exp-status]'); if (es) { const [id, st] = es.dataset.expStatus.split('|'); return setExpStatus(id, st); }
@@ -901,6 +1004,7 @@
   });
   document.addEventListener('change', async ev => {
     const t = ev.target;
+    if (t.id === 'calExp') { cal.exp = t.value; cal.day = ''; return renderCal(); }
     if (!ed || !(t.id === 'eCoverFile' || t.id === 'eGalFile') || !t.files?.length) return;
     syncEd();
     const files = [...t.files].filter(f => f.type.startsWith('image/'));
