@@ -40,7 +40,7 @@
   };
   const ACTIVE = ['confirmed', 'checked_in', 'completed'];
   const PAY = { later: 'يدفع لاحقاً', onsite: 'الدفع عند نقطة التجمع', card: 'بطاقة' };
-  const chip = s => { const x = ST[s] || [s, 'circle', '']; return `<span class="st ${x[2]}">${ic(x[1], 'ph-fill')} ${x[0]}</span>`; };
+  const chip = (s, late) => { const x = ST[s] || [s, 'circle', '']; return `<span class="st ${x[2]}">${ic(x[1], 'ph-fill')} ${x[0]}</span>${late && s === 'cancelled_user' ? ` <span class="st warn">${ic('clock-countdown', 'ph-fill')} إلغاء متأخر</span>` : ''}`; };
 
   let toastT;
   function toast(msg, icon = 'check-circle') {
@@ -226,7 +226,7 @@
           <span class="who"><b>${esc(b.traveler?.name || 'بدون اسم')}</b><small>${esc(b.expTitle || e?.title || b.expId)}${b.tierName ? ' · ' + esc(b.tierName) : ''}</small></span>
           <span class="g">${ic('users')} ${guests(b)}</span>
           <span class="amt">${omr(b.total || 0)}</span>
-          ${chip(b.status)}
+          ${chip(b.status, b.late)}
           <span class="code" dir="ltr">EOM-${esc(b.id)}</span>
         </button>`; }).join('')}</div>`).join('');
   }
@@ -247,7 +247,7 @@
     else if (b.status === 'no_show' || b.status === 'completed') actions = act('confirmed', 'arrow-counter-clockwise', 'إرجاع إلى «مؤكد»', 'ghost');
     else if (b.status === 'cancelled_provider') actions = act('confirmed', 'arrow-counter-clockwise', 'إعادة تفعيل الحجز', 'ghost');
     $('#drawerIn').innerHTML = `
-      <div class="d-head"><button class="icon" data-close aria-label="إغلاق">${ic('x')}</button><span class="code" dir="ltr">EOM-${esc(b.id)}</span>${chip(b.status)}</div>
+      <div class="d-head"><button class="icon" data-close aria-label="إغلاق">${ic('x')}</button><span class="code" dir="ltr">EOM-${esc(b.id)}</span>${chip(b.status, b.late)}</div>
       ${e ? `<img class="d-img" src="${pic(e)}" alt="">` : ''}
       <h2>${esc(b.expTitle || e?.title || '')}</h2>
       <p class="muted">${esc(b.tierName || '')}${b.region ? ' · ' + esc(b.region) : ''}${b.route ? ' · ضمن مسار' : ''}</p>
@@ -349,7 +349,7 @@
   function exportCsv() {
     const rows = filtered(), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const head = ['رمز الحجز', 'التاريخ', 'الموعد', 'التجربة', 'الباقة', 'بالغون', 'أطفال', 'المبلغ (ر.ع)', 'الدفع', 'الحالة', 'الاسم', 'الجوال', 'البريد', 'ملاحظات المسافر', 'ملاحظة المزوّد', 'سبب الإلغاء'].map(s => (window.T || (x => x))(s));
-    const lines = rows.map(b => [`EOM-${b.id}`, b.date, b.time, b.expTitle, b.tierName, b.adults, b.kids, b.total, PAY[b.pay] || b.pay, ST[b.status]?.[0] || b.status, b.traveler?.name, b.traveler?.phone, b.traveler?.email, b.traveler?.notes, b.providerNote, b.cancelReason].map(q).join(','));
+    const lines = rows.map(b => [`EOM-${b.id}`, b.date, b.time, b.expTitle, b.tierName, b.adults, b.kids, b.total, PAY[b.pay] || b.pay, (ST[b.status]?.[0] || b.status) + (b.late && b.status === 'cancelled_user' ? ' (متأخر)' : ''), b.traveler?.name, b.traveler?.phone, b.traveler?.email, b.traveler?.notes, b.providerNote, b.cancelReason].map(q).join(','));
     const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `حجوزات-استكشف-عمان-${today()}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);

@@ -883,3 +883,6 @@ html[dir="ltr"] .hero-caption { left: auto; right: clamp(16px, 4vw, 48px); }
 /* موافقة الشروط في الدفع */
 .ck-legal { display: block; text-align: start; margin: 14px 0 0; line-height: 1.8; }
 .ck-legal a { color: var(--sea); font-weight: 600; }
+.bk-late { display: block; color: #8a5a14; background: #fbeedd; border-radius: 10px; padding: 4px 8px; margin-top: 6px; font-size: .78rem; }
+.bk-late a { color: inherit; font-weight: 600; }
+.bk-lock { color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }

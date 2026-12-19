@@ -1320,10 +1320,15 @@
     save();
     return out;
   }
+  /* سياسة الإلغاء: مجاني حتى 24 ساعة قبل البدء، و«متأخر» بعدها، ولا إلغاء بعد بدء الرحلة (بتوقيت عُمان) */
+  const startMs = b => Date.parse(`${b.date}T${/^\d\d:\d\d$/.test(b.time) ? b.time : '00:00'}:00+04:00`);
+  const hoursLeft = b => (startMs(b) - Date.now()) / 36e5;
+  const isLate = b => hoursLeft(b) < 24.1; // هامش 6 دقائق يطابق القواعد
   /* إلغاء المسافر: يعيد مقاعده إلى الموعد في العملية نفسها */
   async function cloudCancel(b) {
     const db = firebase.firestore(), bRef = db.collection('bookings').doc(b.id);
     const patch = { status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if (isLate(b)) patch.late = true;
     if (!b.slot) { await bRef.update(patch); dropReview(b); return; } // حجز أقدم من عدّاد المقاعد
     const sRef = db.collection('slots').doc(b.slot);
     await seatTx(db, async tx => {
@@ -1559,8 +1564,8 @@
       body.innerHTML = `<div class="seg" style="width:100%;margin-bottom:14px"><button style="flex:1;justify-content:center" class="${dTab === 'up' ? 'on' : ''}" data-dtab="up">القادمة (${all.filter(b => b.date >= t).length})</button><button style="flex:1;justify-content:center" class="${dTab === 'past' ? 'on' : ''}" data-dtab="past">السابقة (${all.filter(b => b.date < t).length})</button></div>` +
         (list.length ? list.map(b => { const e = byId(b.expId); if (!e) return ''; return `<div class="bk">${img(e.img, e.fb, e.title)}<div>
           <b>${esc(e.title)}</b><small>${nice(b.date)} · <span dir="ltr">${b.time}</span></small>
-          <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>${statusChip(b)}${b.providerNote ? `<small class="bk-note">${ic('chat-text')} ${esc(b.providerNote)}</small>` : ''}
-          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${/^cancelled|no_show|unseated/.test(b.status || '') ? '' : dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
+          <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>${statusChip(b)}${dTab === 'up' && !/^cancelled|no_show|unseated/.test(b.status || '') && hoursLeft(b) > 0 && isLate(b) ? `<small class="bk-late">${ic('clock-countdown')} أقل من 24 ساعة على الموعد: الإلغاء الآن «متأخر» وفق <a href="${EN ? 'refund.html?lang=en' : 'refund.html'}" target="_blank" rel="noopener" data-noi18n>${EN ? 'the cancellation policy' : 'سياسة الإلغاء'}</a></small>` : ''}${b.providerNote ? `<small class="bk-note">${ic('chat-text')} ${esc(b.providerNote)}</small>` : ''}
+          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${/^cancelled|no_show|unseated/.test(b.status || '') ? '' : dTab === 'up' ? (hoursLeft(b) <= 0 ? `<small class="bk-lock">${ic('lock-simple')} بدأت الرحلة</small>` : `<button class="linkbtn bad" data-cancel="${b.id}"${isLate(b) ? ' data-late="1"' : ''}>${ic('x-circle')} ${isLate(b) ? 'إلغاء متأخر' : 'إلغاء'}</button>`) : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
         </div></div>`; }).join('') : `<div class="empty-d">${ic(dTab === 'up' ? 'compass' : 'clock-counter-clockwise', 'ph-duotone')}<h3>${dTab === 'up' ? 'لا توجد رحلات قادمة' : 'لا توجد رحلات سابقة'}</h3><p>مغامرتك القادمة في عُمان بانتظارك.</p><a href="#experiences" class="btn btn-sun" data-close>${ic('compass')} استكشف التجارب</a></div>`);
       if (all.length) foot.innerHTML = `<span>إجمالي الحجوزات</span><span>${omr(all.reduce((s, b) => s + b.total, 0))}</span>`;
     } else if (mode === 'favs') {
@@ -1858,11 +1863,19 @@
       if (tk) { openDrawer('ticket:' + tk.dataset.ticket); return; }
       const cancel = t.closest('[data-cancel]');
       if (cancel) {
-        if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} اضغط للتأكيد`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} إلغاء`; } }, 3000); return; }
+        const late = !!cancel.dataset.late;
+        if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} ${late ? 'إلغاء متأخر، اضغط للتأكيد' : 'اضغط للتأكيد'}`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} ${late ? 'إلغاء متأخر' : 'إلغاء'}`; } }, 3000); return; }
         const cb = state.bookings.find(b => b.id === cancel.dataset.cancel);
-        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) cloudCancel(cb).then(() => mailProvider(cb.id, 'cancel')).catch(e => console.warn('cancel sync', e?.code));
-        state.bookings = state.bookings.filter(b => b.id !== cancel.dataset.cancel); save();
-        refresh(); renderDrawer('bookings'); toast('أُلغي الحجز. لن يُخصم أي مبلغ'); return;
+        if (!cb) return;
+        if (hoursLeft(cb) <= 0) { toast('بدأت الرحلة، لا يمكن إلغاء الحجز الآن', 'lock-simple'); renderDrawer('bookings'); return; }
+        const done = () => { state.bookings = state.bookings.filter(b => b.id !== cb.id); save(); refresh(); renderDrawer('bookings'); toast(late ? 'أُلغي الحجز (إلغاء متأخر). لم يُخصم أي مبلغ' : 'أُلغي الحجز. لن يُخصم أي مبلغ'); };
+        if (CLOUD && cb.sync === 'ok' && window.firebase?.firestore) {
+          cancel.disabled = true;
+          cloudCancel(cb).then(() => { done(); mailProvider(cb.id, 'cancel'); })
+            .catch(e => { console.warn('cancel sync', e?.code); cancel.disabled = false; renderDrawer('bookings'); toast(e?.code === 'permission-denied' ? 'لا يمكن إلغاء هذا الحجز الآن: بدأت الرحلة أو تغيّرت حالته' : 'تعذّر الإلغاء، تحقق من الاتصال وحاول مرة أخرى', 'warning-circle'); });
+          return;
+        }
+        done(); return;
       }
       const dr = t.closest('[data-drawer]');
       if (dr) { ev.preventDefault(); openDrawer(dr.dataset.drawer); return; }
