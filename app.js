@@ -127,11 +127,47 @@
   const unit = e => seasonal(e) ? e.price * (1 - SEASON_RATE) : e.price;
   const addonsOf = e => e.addons || ADDONS[e.cat] || [];
   const tiersOf = e => e.tiers || TIERS[e.cat] || [{ id: 'std', name: 'تذكرة', desc: '', mult: 1 }];
-  const points = () => Math.round(state.bookings.reduce((s, b) => s + b.total, 0) * PTS) + state.bonus;
+  const points = () => Math.round(state.bookings.reduce((s, b) => s + (b.status === 'unseated' ? 0 : b.total), 0) * PTS) + state.bonus;
   const levelIdx = p => LEVELS.reduce((k, l, i) => (p >= l.min ? i : k), 0);
   const booked = (id, date) => state.bookings.filter(b => b.expId === id && (!date || b.date === date)).reduce((s, b) => s + b.adults + b.kids, 0);
-  const seatsOn = (e, date) => {
-    if (e.partner) return e.days.includes(parse(date).getDay()) ? Math.max(0, e.seats - booked(e.id, date)) : 0;
+  /* ---------- عدّاد المقاعد الحقيقي ----------
+     في السحابة: لكل تجربة وتاريخ وموعد مستند slots/{exp}_{date}_{hhmm} فيه عدد المقاعد المحجوزة (taken).
+     قواعد الأمان ترفض أي حجز يتجاوز السعة، وتفرض تحديث العدّاد مع كل حجز أو إلغاء في العملية نفسها. */
+  const SLOTS = {}; // معرّف الموعد ← المقاعد المحجوزة
+  const slotId = (expId, date, time) => `${expId}_${date}_${String(time).replace(':', '')}`;
+  const pax = b => (b.adults | 0) + (b.kids | 0);
+  const slotLeft = (e, date, time) => Math.max(0, e.seats - (SLOTS[slotId(e.id, date, time)] || 0));
+  const slotRef = sid => `projects/${FSCFG.projectId}/databases/(default)/documents/slots/${sid}`;
+  async function fsSlots(where) {
+    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'slots' }], where, select: { fields: [{ fieldPath: 'taken' }] }, limit: 1000 } }) });
+    if (!r.ok) throw new Error('slots ' + r.status);
+    (await r.json()).forEach(x => { if (x.document) SLOTS[x.document.name.split('/').pop()] = Number(fsVal(x.document.fields?.taken)) || 0; });
+  }
+  const slotsAt = {};
+  /* مواعيد تجربة واحدة من اليوم فصاعداً (نطاق على معرّف المستند، فلا يحتاج فهرساً مركّباً) */
+  function loadSlots(e, force) {
+    if (!FS_ON) return Promise.resolve();
+    const from = today(), key = e.id + from;
+    if (!force && Date.now() - (slotsAt[key] || 0) < 30000) return Promise.resolve();
+    slotsAt[key] = Date.now();
+    const f = (op, sid) => ({ fieldFilter: { field: { fieldPath: '__name__' }, op, value: { referenceValue: slotRef(sid) } } });
+    return fsSlots({ compositeFilter: { op: 'AND', filters: [f('GREATER_THAN_OR_EQUAL', `${e.id}_${from}`), f('LESS_THAN', `${e.id}_9`)] } })
+      .catch(err => { delete slotsAt[key]; console.warn(err); });
+  }
+  /* كل المواعيد في تاريخ واحد: لتصفية نتائج البحث حسب التاريخ وعدد الضيوف */
+  function loadDateSlots(date) {
+    if (!FS_ON || !date) return Promise.resolve();
+    if (Date.now() - (slotsAt['@' + date] || 0) < 30000) return Promise.resolve();
+    slotsAt['@' + date] = Date.now();
+    return fsSlots({ fieldFilter: { field: { fieldPath: 'date' }, op: 'EQUAL', value: { stringValue: date } } })
+      .catch(err => { delete slotsAt['@' + date]; console.warn(err); });
+  }
+  const seatsOn = (e, date, time) => {
+    if (e.partner && !e.days.includes(parse(date).getDay())) return 0;
+    if (FS_ON) return Math.max(0, ...(time ? [time] : e.times).map(t => slotLeft(e, date, t)));
+    // بدون سحابة (نسخة العرض): إشغال تجريبي ثابت + حجوزات هذا الجهاز
+    if (e.partner) return Math.max(0, e.seats - booked(e.id, date));
     const h = hash(e.id + date);
     if (e.seats < 20 && h % 9 === 0) return 0; // يوم ممتلئ (بيانات تجريبية)
     return Math.max(0, e.seats - (h % Math.max(2, Math.floor(e.seats / 2))) - booked(e.id, date));
@@ -266,7 +302,7 @@
 
   /* ---------- البطاقات ---------- */
   function card(e, i) {
-    const left = e.seats - booked(e.id);
+    const left = ui.date ? seatsOn(e, ui.date) : FS_ON ? Infinity : e.seats - booked(e.id);
     const F = flags(e);
     const fav = state.favs.includes(e.id);
     const ribbon = e.partner ? `${ic('sparkle', 'ph-fill')} جديد على المنصة` : e.reviews > 800 ? `${ic('fire', 'ph-fill')} الأكثر حجزاً` : e.rating >= 4.9 ? `${ic('crown', 'ph-fill')} اختيار المسافرين` : F.family ? `${ic('baby', 'ph-fill')} للعائلات` : '';
@@ -516,9 +552,23 @@
     state.recent = [id, ...state.recent.filter(x => x !== id)].slice(0, 8); save();
     const firstOpen = () => { const t = new Date(); for (let i = 0; i < 30; i++) { const s = iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); if (seatsOn(e, s) > 0) return s; } return today(); };
     const wanted = ui.date && seatsOn(e, ui.date) > 0 ? ui.date : firstOpen();
-    const b = { date: wanted, time: e.times[0], adults: Math.min(ui.guests || 2, Math.max(1, seatsOn(e, wanted))), kids: 0, tier: tiersOf(e)[0].id, addons: [] };
+    const b = { date: wanted, time: e.times.find(t => seatsOn(e, wanted, t) > 0) || e.times[0], adults: Math.min(ui.guests || 2, Math.max(1, seatsOn(e, wanted))), kids: 0, tier: tiersOf(e)[0].id, addons: [] };
     go({ t: 'detail', id, bk: b });
     renderRecent();
+    // الأعداد الحقيقية من السحابة: نحدّث الاختيار إن كان الموعد المقترح قد امتلأ
+    loadSlots(e).then(() => {
+      if (cur !== e || bk !== b || !$('#book')) return;
+      if (!seatsOn(e, b.date)) b.date = firstOpen();
+      fitBk(); renderBook();
+    });
+  }
+  /* يبقي الاختيار ضمن المتاح: موعد فيه مقاعد، وعدد مشاركين لا يتجاوز المتبقي */
+  function fitBk() {
+    const e = cur, b = bk;
+    if (!seatsOn(e, b.date, b.time)) { const t = e.times.find(x => seatsOn(e, b.date, x) > 0); if (t) b.time = t; }
+    const L = seatsOn(e, b.date, b.time);
+    while (b.adults + b.kids > L && b.kids) b.kids--;
+    b.adults = Math.max(1, Math.min(b.adults, L));
   }
 
   function renderDetail() {
@@ -581,7 +631,7 @@
   function renderBook() {
     const e = cur, b = bk, F = flags(e);
     const c = calc(e, b);
-    const left = seatsOn(e, b.date);
+    const left = seatsOn(e, b.date, b.time);
     const days = Array.from({ length: 21 }, (_, i) => { const t = new Date(); return iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); });
     const maxPax = Math.min(left, 12);
     $('#book').innerHTML = `
@@ -589,11 +639,11 @@
       ${e.reviews ? `<div class="viewing">${ic('eye', 'ph-duotone')} <span>تجربة مطلوبة: حُجزت <b>${e.reviews}</b> مرة</span></div>` : ''}
       <div><span class="l">اختر الباقة</span><div class="tiers">${tiersOf(e).map(t => `<button class="tier ${t.id === b.tier ? 'on' : ''}" data-tier="${t.id}">${wm(CAT_WM[e.cat])}<span><b>${t.name}</b><small>${t.desc}</small></span><span class="tp">${omr(e.price * t.mult * (seasonal(e) ? 1 - SEASON_RATE : 1))}</span></button>`).join('')}</div></div>
       <div><span class="l">التاريخ · ${nice(b.date, { month: 'long', year: 'numeric' })}</span><div class="dates">${days.map(d => { const s = seatsOn(e, d), dt = parse(d); return `<button class="date ${d === b.date ? 'on' : ''}" data-date="${d}" ${s ? '' : 'disabled'} aria-label="${nice(d)}"><small>${DAYS[dt.getDay()]}</small><b>${dt.getDate()}</b><span class="av-dot ${s && s <= 5 ? 'low' : ''}" ${s ? '' : 'style="visibility:hidden"'}></span></button>`; }).join('')}</div></div>
-      <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => `<button data-t="${t}" class="${t === b.time ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div><span class="l">الموعد</span><div class="slots">${e.times.map(t => { const s = seatsOn(e, b.date, t); return `<button data-t="${t}" class="${t === b.time ? 'on' : ''}" ${s ? '' : 'disabled'} aria-label="${t}${s ? '' : ' (مكتمل)'}">${t}${s ? '' : ' · مكتمل'}</button>`; }).join('')}</div></div>
       <div class="pax"><span class="l" style="margin:0">المشاركون</span>
         <div class="pax-row"><span><b>بالغون</b><small>13 سنة فأكثر</small></span><div class="stepper"><button data-pax="adults" data-d="-1" ${b.adults <= 1 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.adults}</b><button data-pax="adults" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>
         ${F.family ? `<div class="pax-row"><span><b>أطفال</b><small>4–12 سنة · نصف السعر</small></span><div class="stepper"><button data-pax="kids" data-d="-1" ${b.kids <= 0 ? 'disabled' : ''} aria-label="أقل">${ic('minus')}</button><b>${b.kids}</b><button data-pax="kids" data-d="1" ${b.adults + b.kids >= maxPax ? 'disabled' : ''} aria-label="أكثر">${ic('plus')}</button></div></div>` : ''}
-        <small style="color:${left <= 5 ? 'var(--bad)' : 'var(--ink-2)'}">${left ? `${ic('users')} متبقٍ ${left} مقاعد في هذا اليوم` : 'نفدت المقاعد في هذا اليوم'}</small>
+        <small style="color:${left <= 5 ? 'var(--bad)' : 'var(--ink-2)'}">${left ? `${ic('users')} متبقٍ ${left} ${left === 1 ? 'مقعد' : 'مقاعد'} في ${FS_ON ? 'هذا الموعد' : 'هذا اليوم'}` : `نفدت المقاعد في ${FS_ON ? 'هذا الموعد' : 'هذا اليوم'}`}</small>
       </div>
       ${addonsOf(e).length ? `<div><span class="l">إضافات اختيارية</span><div class="addons">${addonsOf(e).map(a => `<label class="addon"><input type="checkbox" data-addon="${a.id}" ${b.addons.includes(a.id) ? 'checked' : ''}>${ic(a.icon, 'ph-duotone')}<span>${a.name}</span><b>+${omr(a.price)}</b></label>`).join('')}</div></div>` : ''}
       <div class="sum">
@@ -658,17 +708,34 @@
     $('#sheetCard').innerHTML = `${top('إتمام الحجز')}<div class="ck"><div class="steps">${stepper}</div><div class="ck-grid">${body}${summary}</div></div>`;
   }
 
-  function confirmCheckout() {
-    const before = new Set(earned()), lvlBefore = levelIdx(points());
+  async function confirmCheckout(btn) {
+    if (ck.busy) return;
+    const c = ck, before = new Set(earned()), lvlBefore = levelIdx(points());
     const T = ckTotals();
     const ratio = T.sub ? T.total / T.sub : 1;
-    const list = ck.items.map(it => ({
+    let list = c.items.map(it => ({
       ...it, id: Math.random().toString(36).slice(2, 8).toUpperCase(), total: itemBase(it) * ratio,
-      at: Date.now(), pay: ck.pay, name: ck.t.name, code: ck.code || undefined,
+      at: Date.now(), pay: c.pay, name: c.t.name, code: c.code || undefined,
     }));
-    state.bookings.push(...list); save(); cloudBook(list);
+    state.bookings.push(...list); save();
+    if (CLOUD) {
+      // نثبّت المقاعد في السحابة قبل إظهار التذكرة، حتى لا يُحجز المقعد نفسه مرتين
+      c.busy = true;
+      const label = btn?.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = `${ic('circle-notch')} جارٍ تثبيت المقاعد…`; }
+      const r = await cloudBook(list);
+      c.busy = false;
+      if (r.full.length) {
+        const gone = new Set(r.full.map(b => b.id));
+        state.bookings = state.bookings.filter(b => !gone.has(b.id)); save();
+        list = list.filter(b => !gone.has(b.id));
+        const names = r.full.map(b => `«${byId(b.expId).title}» (${nice(b.date, { day: 'numeric', month: 'short' })} · ${b.time})`).join('، ');
+        toast(`عذراً، نفدت المقاعد المتبقية في ${names}. اختر موعداً آخر`, 'warning-circle');
+        r.full.forEach(b => loadSlots(byId(b.expId), true));
+        if (!list.length) { if (btn?.isConnected) { btn.disabled = false; btn.innerHTML = label; } return; }
+      }
+    } else cloudBook(list);
     const gained = Math.round(list.reduce((s, b) => s + b.total, 0) * PTS);
-    ck = null;
+    if (ck === c) ck = null;
     showDone(list, gained, before, lvlBefore);
   }
 
@@ -1069,7 +1136,8 @@
      ويرى المسافر حالة حجزه (مؤكد، تم الحضور، ألغاه المزوّد…) فور تغييرها */
   const STATUS = {
     confirmed: ['مؤكد', 'check-circle', 'ok'], checked_in: ['تم الحضور', 'user-check', 'ok'], completed: ['مكتمل', 'flag-checkered', 'ok'],
-    no_show: ['لم يحضر', 'user-minus', 'warn'], cancelled_provider: ['ألغاه المزوّد', 'x-circle', 'bad'], cancelled_user: ['ألغيته', 'x-circle', 'bad']
+    no_show: ['لم يحضر', 'user-minus', 'warn'], cancelled_provider: ['ألغاه المزوّد', 'x-circle', 'bad'], cancelled_user: ['ألغيته', 'x-circle', 'bad'],
+    unseated: ['لم يُثبَّت: نفدت المقاعد', 'x-circle', 'bad']
   };
   const statusChip = b => { const s = STATUS[b.status]; return s && b.status !== 'confirmed' ? `<span class="bk-st ${s[2]}">${ic(s[1], 'ph-fill')} ${s[0]}</span>` : ''; };
   const authReady = () => new Promise(r => { const off = firebase.auth().onAuthStateChanged(u => { off(); r(u); }); });
@@ -1094,20 +1162,67 @@
       createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
   }
-  /* يُرسل الحجوزات الجديدة؛ إن فشل (بدون إنترنت) تبقى «بانتظار الإرسال» ونعيد المحاولة لاحقاً */
+  /* حجز واحد في معاملة: نقرأ عدّاد الموعد، ونرفض إن لم تكفِ المقاعد، ثم نكتب الحجز والعدّاد معاً.
+     إن سبقنا حاجز آخر إلى المقعد نفسه تُعاد المعاملة تلقائياً بالعدد الجديد، وقواعد الأمان ترفض أي تجاوز للسعة */
+  /* تحت الزحام قد تُرفض الكتابة لأن العدّاد تغيّر لحظتها (القواعد تراه قبل كشف التعارض)؛ نعيد قراءته ونحاول ثانية */
+  async function seatTx(db, fn) {
+    for (let i = 0; ; i++) {
+      try { return await db.runTransaction(fn); }
+      catch (e) { if (e?.code !== 'permission-denied' || i >= 4) throw e; await new Promise(r => setTimeout(r, 150 + Math.random() * 350 * (i + 1))); }
+    }
+  }
+  async function bookOne(db, b, u) {
+    const e = byId(b.expId), sid = slotId(b.expId, b.date, b.time), n = pax(b);
+    const bRef = db.collection('bookings').doc(b.id), sRef = db.collection('slots').doc(sid);
+    if (b.sync === 'pending' && b.tried) { // محاولة سابقة ربما نجحت ولم يصل الرد
+      const old = await bRef.get().catch(() => null);
+      if (old?.exists) { b.slot = old.data().slot; return; }
+    }
+    b.tried = 1;
+    await seatTx(db, async tx => {
+      const s = await tx.get(sRef), taken = s.exists ? (s.data().taken | 0) : 0;
+      SLOTS[sid] = taken;
+      if (taken + n > e.seats) throw Object.assign(new Error('seats full'), { code: 'seats-full' });
+      tx.set(bRef, { ...bookingDoc(b, u.uid), slot: sid });
+      if (s.exists) tx.update(sRef, { taken: taken + n, last: b.id });
+      else tx.set(sRef, { expId: b.expId, date: b.date, time: b.time, taken: n, last: b.id });
+    });
+    SLOTS[sid] = (SLOTS[sid] || 0) + n; b.slot = sid;
+  }
+  /* يُرسل الحجوزات الجديدة. الموعد الممتلئ يُرفض فوراً؛ وإن انقطع الاتصال يبقى الحجز «بانتظار الإرسال» ونعيد المحاولة لاحقاً */
   async function cloudBook(list) {
-    if (!CLOUD || !list.length) return;
+    const out = { ok: [], full: [], wait: [] };
+    if (!CLOUD || !list.length) return out;
     list.forEach(b => { if (b.sync !== 'ok') b.sync = 'pending'; });
-    try {
-      const u = await bookingUser();
-      const db = firebase.firestore(), batch = db.batch();
-      list.forEach(b => batch.set(db.collection('bookings').doc(b.id), bookingDoc(b, u.uid)));
-      await batch.commit();
-      list.forEach(b => { b.sync = 'ok'; b.status ||= 'confirmed'; });
-      list.forEach(b => mailProvider(b.id, 'new', u));
-      if (u.isAnonymous) state.anonUid = u.uid;
-      save(); watchBookings(u.uid);
-    } catch (e) { console.warn('booking sync', e?.code); save(); }
+    let u;
+    try { u = await bookingUser(); } catch (e) { console.warn('booking auth', e?.code); out.wait = list; save(); return out; }
+    const db = firebase.firestore();
+    for (const b of list) {
+      try {
+        await bookOne(db, b, u);
+        b.sync = 'ok'; b.status ||= 'confirmed'; out.ok.push(b);
+        mailProvider(b.id, 'new', u);
+      } catch (e) {
+        if (e?.code === 'seats-full') { b.sync = 'full'; b.status = 'unseated'; out.full.push(b); }
+        else { console.warn('booking sync', e?.code); out.wait.push(b); }
+      }
+    }
+    if (out.ok.length) { if (u.isAnonymous) state.anonUid = u.uid; watchBookings(u.uid); }
+    save();
+    return out;
+  }
+  /* إلغاء المسافر: يعيد مقاعده إلى الموعد في العملية نفسها */
+  async function cloudCancel(b) {
+    const db = firebase.firestore(), bRef = db.collection('bookings').doc(b.id);
+    const patch = { status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if (!b.slot) return bRef.update(patch); // حجز أقدم من عدّاد المقاعد
+    const sRef = db.collection('slots').doc(b.slot);
+    await seatTx(db, async tx => {
+      const s = await tx.get(sRef);
+      tx.update(bRef, patch);
+      tx.update(sRef, { taken: Math.max(0, (s.data()?.taken | 0) - pax(b)), last: b.id });
+    });
+    SLOTS[b.slot] = Math.max(0, (SLOTS[b.slot] || 0) - pax(b));
   }
   /* بريد لمزوّد الخدمة: نرسل رقم الحجز ورمز الدخول فقط، والخادم يقرأ الحجز من Firestore بنفسه */
   async function mailProvider(id, type, u) {
@@ -1117,7 +1232,9 @@
       await fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id, type, token }), keepalive: true });
     } catch (e) { console.warn('provider mail', e); }
   }
-  const retryBookings = () => cloudBook(state.bookings.filter(b => b.sync === 'pending'));
+  const retryBookings = () => cloudBook(state.bookings.filter(b => b.sync === 'pending')).then(r => {
+    if (r.full.length) { toast(`تعذّر تثبيت ${r.full.length === 1 ? 'حجز' : r.full.length + ' حجوزات'} أُرسل دون اتصال: نفدت المقاعد قبل وصوله`, 'warning-circle'); refresh(); }
+  });
   addEventListener('online', retryBookings);
 
   /* متابعة حالة حجوزاتي كما يغيّرها المزوّد */
@@ -1325,7 +1442,7 @@
         (list.length ? list.map(b => { const e = byId(b.expId); if (!e) return ''; return `<div class="bk">${img(e.img, e.fb, e.title)}<div>
           <b>${esc(e.title)}</b><small>${nice(b.date)} · <span dir="ltr">${b.time}</span></small>
           <small>${b.adults + b.kids} أشخاص · <span class="code">EOM-${b.id}</span>${b.route ? ' · ضمن مسار' : ''}</small>${statusChip(b)}${b.providerNote ? `<small class="bk-note">${ic('chat-text')} ${esc(b.providerNote)}</small>` : ''}
-          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${/^cancelled|no_show/.test(b.status || '') ? '' : dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
+          <div class="row"><b>${omr(b.total)}</b><span><button class="linkbtn" data-ticket="${b.id}">${ic('qr-code')} التذكرة</button> ${/^cancelled|no_show|unseated/.test(b.status || '') ? '' : dTab === 'up' ? `<button class="linkbtn bad" data-cancel="${b.id}">${ic('x-circle')} إلغاء</button>` : `<button class="linkbtn" data-open="${e.id}">${ic('star')} قيّم</button>`}</span></div>
         </div></div>`; }).join('') : `<div class="empty-d">${ic(dTab === 'up' ? 'compass' : 'clock-counter-clockwise', 'ph-duotone')}<h3>${dTab === 'up' ? 'لا توجد رحلات قادمة' : 'لا توجد رحلات سابقة'}</h3><p>مغامرتك القادمة في عُمان بانتظارك.</p><a href="#experiences" class="btn btn-sun" data-close>${ic('compass')} استكشف التجارب</a></div>`);
       if (all.length) foot.innerHTML = `<span>إجمالي الحجوزات</span><span>${omr(all.reduce((s, b) => s + b.total, 0))}</span>`;
     } else if (mode === 'favs') {
@@ -1424,6 +1541,7 @@
       ui.q = q.value.trim(); ui.date = $('#sDate').value;
       $('#suggest').classList.remove('open');
       renderChips(); renderGrid(); goExp();
+      if (ui.date) { const d = ui.date; loadDateSlots(d).then(() => { if (ui.date === d) renderGrid(); }); }
     });
 
     document.addEventListener('input', ev => {
@@ -1578,9 +1696,9 @@
       const tier = t.closest('[data-tier]');
       if (tier) { bk.tier = tier.dataset.tier; renderBook(); return; }
       const dt = t.closest('[data-date]');
-      if (dt) { bk.date = dt.dataset.date; const L = seatsOn(cur, bk.date); while (bk.adults + bk.kids > L && bk.kids) bk.kids--; bk.adults = Math.max(1, Math.min(bk.adults, L)); renderBook(); return; }
+      if (dt) { bk.date = dt.dataset.date; fitBk(); renderBook(); return; }
       const sl = t.closest('[data-t]');
-      if (sl) { bk.time = sl.dataset.t; renderBook(); return; }
+      if (sl) { bk.time = sl.dataset.t; fitBk(); renderBook(); return; }
       const px = t.closest('[data-pax]');
       if (px) { const k = px.dataset.pax; bk[k] = Math.max(k === 'adults' ? 1 : 0, bk[k] + +px.dataset.d); renderBook(); return; }
       const star = t.closest('[data-star]');
@@ -1596,7 +1714,7 @@
         if (PROMOS[code]) { ck.code = code; toast(`تم تطبيق ${PROMOS[code].label}`, 'ticket'); } else { ck.code = ''; toast('كود الخصم غير صحيح', 'warning'); }
         renderCheckout(); return;
       }
-      if (t.closest('#ckConfirm')) { confirmCheckout(); return; }
+      const ckc = t.closest('#ckConfirm'); if (ckc) { confirmCheckout(ckc); return; }
       const sh = t.closest('[data-share]');
       if (sh) {
         const e = byId(sh.dataset.share);
@@ -1615,7 +1733,7 @@
       if (cancel) {
         if (!cancel.dataset.sure) { cancel.dataset.sure = 1; cancel.innerHTML = `${ic('warning')} اضغط للتأكيد`; setTimeout(() => { if (cancel.isConnected) { delete cancel.dataset.sure; cancel.innerHTML = `${ic('x-circle')} إلغاء`; } }, 3000); return; }
         const cb = state.bookings.find(b => b.id === cancel.dataset.cancel);
-        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) firebase.firestore().collection('bookings').doc(cb.id).update({ status: 'cancelled_user', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).then(() => mailProvider(cb.id, 'cancel')).catch(e => console.warn('cancel sync', e?.code));
+        if (CLOUD && cb?.sync === 'ok' && window.firebase?.firestore) cloudCancel(cb).then(() => mailProvider(cb.id, 'cancel')).catch(e => console.warn('cancel sync', e?.code));
         state.bookings = state.bookings.filter(b => b.id !== cancel.dataset.cancel); save();
         refresh(); renderDrawer('bookings'); toast('أُلغي الحجز. لن يُخصم أي مبلغ'); return;
       }

@@ -276,8 +276,34 @@
     const patch = { status, updatedAt: TS(), ...extra };
     if (status === 'checked_in') patch.checkedInAt = TS();
     if (status !== 'cancelled_provider') patch.cancelReason = '';
-    try { await db().collection('bookings').doc(id).update(patch); toast({ checked_in: 'سُجّل الحضور', completed: 'انتهت التجربة', no_show: 'سُجّل: لم يحضر', cancelled_provider: 'أُلغي الحجز، وسيرى المسافر السبب', confirmed: 'عاد الحجز إلى «مؤكد»' }[status] || 'تم', ST[status][1]); return true; }
-    catch (e) { console.warn(e); toast(e?.code === 'permission-denied' ? 'ليست لديك صلاحية على هذا الحجز' : 'تعذّر الحفظ، تحقق من الاتصال', 'warning-circle'); return false; }
+    try { await moveSeats(id, status, patch); toast({ checked_in: 'سُجّل الحضور', completed: 'انتهت التجربة', no_show: 'سُجّل: لم يحضر', cancelled_provider: 'أُلغي الحجز، وسيرى المسافر السبب', confirmed: 'عاد الحجز إلى «مؤكد»' }[status] || 'تم', ST[status][1]); return true; }
+    catch (e) { console.warn(e); toast(e?.code === 'seats-full' ? 'لا تكفي المقاعد المتبقية في هذا الموعد لإعادة تفعيل الحجز' : e?.code === 'permission-denied' ? 'ليست لديك صلاحية على هذا الحجز' : 'تعذّر الحفظ، تحقق من الاتصال', 'warning-circle'); return false; }
+  }
+  /* عدّاد المقاعد: الإلغاء يعيد مقاعد الحجز إلى الموعد، وإعادة التفعيل تأخذها من جديد إن بقي متسع.
+     يحدث ذلك مع تغيير الحالة في معاملة واحدة، وقواعد الأمان تتحقق من التطابق ومن السعة */
+  const HOLD = ['confirmed', 'checked_in', 'completed', 'no_show'];
+  async function moveSeats(id, status, patch) {
+    const ref = db().collection('bookings').doc(id);
+    for (let i = 0; ; i++) {
+      try { return await seatTx(ref, id, status, patch); }
+      catch (e) { if (e?.code !== 'permission-denied' || i >= 4) throw e; await new Promise(r => setTimeout(r, 150 + Math.random() * 350 * (i + 1))); }
+    }
+  }
+  function seatTx(ref, id, status, patch) {
+    return db().runTransaction(async tx => {
+      const b = (await tx.get(ref)).data() || {};
+      const was = HOLD.includes(b.status), will = HOLD.includes(status);
+      if (!b.slot || was === will) { tx.update(ref, patch); return; }
+      const sRef = db().collection('slots').doc(b.slot), s = await tx.get(sRef);
+      const n = (b.adults | 0) + (b.kids | 0), taken = s.exists ? (s.data().taken | 0) : 0;
+      if (will) {
+        const cap = findExp(b.expId)?.seats;
+        if (cap && taken + n > cap) throw Object.assign(new Error('seats full'), { code: 'seats-full' });
+      }
+      tx.update(ref, patch);
+      const next = { taken: will ? taken + n : Math.max(0, taken - n), last: id };
+      if (s.exists) tx.update(sRef, next); else tx.set(sRef, { expId: b.expId, date: b.date, time: b.time, ...next });
+    });
   }
 
   /* ---------- تسجيل الحضور بالرمز أو QR ---------- */
