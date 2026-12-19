@@ -618,11 +618,11 @@
     const open = list.find(b => !revById(e, b.id));
     return { open, done, mine: done ? revById(e, done.id) : null };
   }
-  let rvEdit = false, rvDelArm = 0;
+  let rvEdit = false, rvDelArm = 0, rvPreset = 0;
   const starsHTML = n => `<span class="stars" aria-label="${n} نجوم">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
   const revItem = r => `<div class="review"><div class="who"><span class="av">${esc((r.name || 'م')[0])}</span><span><b>${esc(r.name || 'مستكشف')}</b> <small class="verified">${ic('seal-check', 'ph-fill')} حجز مؤكد</small><br><small>${starsHTML(r.stars)} · رحلة ${nice(r.tripDate || r.at, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}</div>`;
   function revForm(e, r) {
-    rvStars = r ? r.stars : 5;
+    rvStars = r ? r.stars : (rvPreset || 5); rvPreset = 0;
     const nm = r ? r.name : shortName(me()?.name || state.traveler?.name);
     return `<form class="rv-form" id="rvForm"><b>${r ? 'تعديل تقييمك' : 'شارك تجربتك'}</b>
       <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" class="${n <= rvStars ? 'on' : ''}" aria-label="${n} نجوم">${ic('star', 'ph-fill')}</button>`).join('')}</div>
@@ -1899,12 +1899,30 @@
       if (!tryX()) fetchPartners().catch(() => {}).then(() => { if (!tryX()) toast('هذه التجربة غير متاحة حالياً', 'compass'); });
       return;
     }
+    // رابط «قيّم رحلتك» من بريد ما بعد الرحلة: ‎#review=ID:EXP[:نجوم]
+    const rv = location.hash.match(/^#review=([A-Z0-9]{6}):([a-z0-9-]{2,40})(?::([1-5]))?$/);
+    if (rv) { history.replaceState(null, '', location.pathname + location.search); reviewFromLink(rv[1], rv[2], +rv[3] || 0); return; }
     const m = location.hash.match(/^#ticket=([A-Z0-9]{6})$/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
     const tryOpen = () => state.bookings.some(b => b.id === m[1]) && (openDrawer('ticket:' + m[1]), true);
     // الحساب السحابي قد يحتاج ثوانٍ لتحميل الحجوزات
     if (!tryOpen()) setTimeout(() => { if (!tryOpen()) toast(cloudMe() ? 'لم نجد هذا الحجز في حسابك' : 'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لعرض تذكرتك', 'ticket'); }, 3500);
+  }
+  function reviewFromLink(id, expId, stars) {
+    const show = () => {
+      if (!byId(expId)) return false;
+      rvPreset = stars; openDetail(expId);
+      setTimeout(() => {
+        const box = document.querySelector('#revBox'); box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const t = document.querySelector('#rvText'); if (t) t.focus({ preventScroll: true });
+        else if (!state.bookings.some(b => b.id === id)) toast(cloudMe() ? 'لم نجد هذا الحجز في حسابك' : 'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لتقييم رحلتك', 'star');
+      }, 700);
+      return true;
+    };
+    // الحجوزات السحابية والتقييمات قد تحتاج ثوانٍ لتحميلها
+    const go2 = () => { if (!show()) fetchPartners().catch(() => {}).then(() => { if (!show()) toast('هذه التجربة غير متاحة حالياً', 'compass'); }); };
+    if (state.bookings.some(b => b.id === id)) Promise.resolve(fetchReviews(true)).finally(go2); else setTimeout(() => Promise.resolve(fetchReviews(true)).finally(go2), 2500);
   }
   ticketFromLink();
   addEventListener('hashchange', ticketFromLink);

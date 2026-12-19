@@ -148,6 +148,7 @@
     'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لعرض تذكرتك': 'Open the link on the device you booked from, or sign in to see your ticket', 'أنت غير متصل بالإنترنت. يمكنك تصفّح التجارب وتذاكرك المحفوظة': "You're offline. You can still browse experiences and your saved tickets",
     'عاد الاتصال بالإنترنت': 'Back online', 'اضغط للتأكيد': 'Tap to confirm', '! حجوزاتك محفوظة في حسابك': '! Your bookings are saved in your account', '! سُجّل خروجك': '! You are signed out',
     'الرقم': 'Number', 'مرشد': 'Guide',
+    'افتح الرابط من الجهاز الذي حجزت منه، أو سجّل الدخول لتقييم رحلتك': 'Open the link on the device you booked from, or sign in to review your trip',
     'حجز مؤكد': 'Verified booking', 'رحلة': 'Trip', 'تعديل تقييمك': 'Edit your review', 'اسمك كما يظهر': 'Your name as shown', 'كيف كانت التجربة؟ (اختياري)': 'How was it? (optional)',
     'حفظ التعديل': 'Save changes', 'يظهر تقييمك مع الاسم المكتوب أعلاه وتاريخ رحلتك فقط.': 'Your review shows only the name above and your trip date.',
     'لا توجد تقييمات بعد. التقييمات هنا من مسافرين حجزوا التجربة فعلاً.': 'No reviews yet. Reviews here come only from travellers who actually booked.',
