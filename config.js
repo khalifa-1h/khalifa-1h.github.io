@@ -13,12 +13,12 @@
    smsOrigins: العناوين التي تُرسل منها رسائل SMS حقيقية.
    cloudOrigins: العناوين التي تُحفظ فيها الحسابات والحجوزات في السحابة (Firestore)؛ في غيرها تبقى على الجهاز فقط. */
 window.EXPLORE_OM_CONFIG = {
-  googleClientId: '34482299087-9edp0fkul8908q1vkv5lllh6pdeh587m.apps.googleusercontent.com',
+  googleClientId: '948356987495-9empmv4lqg9ckmlq26vfceahbtm11eee.apps.googleusercontent.com',
   googleOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173', 'http://localhost'],
   appleServiceId: '',
   appleRedirectURI: 'https://khalifa-1h.github.io/',
   appleOrigins: ['https://khalifa-1h.github.io'],
-  firebase: { apiKey: 'AIzaSyCsuwjsrSGLgvLAtSgoK9AxQf_WaKP3W90', authDomain: 'explore-om.firebaseapp.com', projectId: 'explore-om', appId: '1:34482299087:web:6648a1c214d4678aabd7ba' },
+  firebase: { apiKey: 'AIzaSyAE1zK3oWOC6f0wSJ63-HwyMI-RNm2YFLU', authDomain: 'mazar-oman.firebaseapp.com', projectId: 'mazar-oman', appId: '1:948356987495:web:31e154e52ce13e11bfb2c2' },
   // اجعلها true بعد ربط حساب الفوترة في Firebase لتُرسل رسائل SMS حقيقية
   smsLive: false,
   smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
