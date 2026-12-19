@@ -80,6 +80,8 @@
   const FSCFG = (window.EXPLORE_OM_CONFIG || {}).firebase || {};
   const FS_ON = !!(FSCFG.apiKey && ((window.EXPLORE_OM_CONFIG || {}).cloudOrigins || []).includes(location.origin));
   const FS_URL = `https://firestore.googleapis.com/v1/projects/${FSCFG.projectId}/databases/(default)/documents`;
+  /* كل قراءة REST تحمل رمز App Check (انظر appcheck.js) */
+  const fsHeaders = (h = {}) => window.EOM_APPCHECK ? EOM_APPCHECK.headers(h) : Promise.resolve(h);
   function fsVal(v) {
     if (!v) return null;
     if ('stringValue' in v) return v.stringValue;
@@ -96,7 +98,7 @@
     const body = { structuredQuery: { from: [{ collectionId: 'experiences' }],
       where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
       select: { fields: PFIELDS.map(fieldPath => ({ fieldPath })) }, limit: 300 } };
-    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: await fsHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
     if (!r.ok) throw new Error('partners ' + r.status);
     const docs = (await r.json()).filter(x => x.document).map(x => fsVal({ mapValue: { fields: x.document.fields } }));
     const sig = () => EXPERIENCES.filter(e => e.partner).map(e => JSON.stringify(e.raw)).join('|');
@@ -108,7 +110,7 @@
   async function loadGal(e) {
     if (!FS_ON || e._gal) return; e._gal = true;
     try {
-      const r = await fetch(`${FS_URL}/experiences/${e.id}?key=${FSCFG.apiKey}&mask.fieldPaths=gal`); if (!r.ok) return;
+      const r = await fetch(`${FS_URL}/experiences/${e.id}?key=${FSCFG.apiKey}&mask.fieldPaths=gal`, { headers: await fsHeaders() }); if (!r.ok) return;
       e.gal = strs(fsVal((await r.json()).fields?.gal || null)).filter(x => x.startsWith('data:image/')).slice(0, 4);
       const g = $('#sheetCard .gal'); if (e.gal.length && cur === e && g) g.outerHTML = galHTML(e);
     } catch { e._gal = false; }
@@ -139,7 +141,7 @@
   const slotLeft = (e, date, time) => Math.max(0, e.seats - (SLOTS[slotId(e.id, date, time)] || 0));
   const slotRef = sid => `projects/${FSCFG.projectId}/databases/(default)/documents/slots/${sid}`;
   async function fsSlots(where) {
-    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetch(`${FS_URL}:runQuery?key=${FSCFG.apiKey}`, { method: 'POST', headers: await fsHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'slots' }], where, select: { fields: [{ fieldPath: 'taken' }] }, limit: 1000 } }) });
     if (!r.ok) throw new Error('slots ' + r.status);
     (await r.json()).forEach(x => { if (x.document) SLOTS[x.document.name.split('/').pop()] = Number(fsVal(x.document.fields?.taken)) || 0; });
@@ -973,7 +975,9 @@
   const FBASE = 'https://www.gstatic.com/firebasejs/10.14.1/';
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   const loadFB = () => fbReady ||= (async () => {
-    if (!window.firebase?.auth) { await loadScript(FBASE + 'firebase-app-compat.js'); await loadScript(FBASE + 'firebase-auth-compat.js'); }
+    if (CLOUD) await window.EOM_APPCHECK?.init(); // App Check قبل أي طلب لـ Auth أو Firestore
+    if (!window.firebase?.initializeApp) await loadScript(FBASE + 'firebase-app-compat.js');
+    if (!firebase.auth) await loadScript(FBASE + 'firebase-auth-compat.js');
     if (!firebase.apps.length) firebase.initializeApp(FBCFG);
     firebase.auth().languageCode = 'ar';
     return firebase.auth();
@@ -1229,7 +1233,8 @@
     const hook = (CFG.bookingMailHook || '').trim(); if (!hook) return;
     try {
       const token = await (u || firebase.auth().currentUser)?.getIdToken(); if (!token) return;
-      await fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id, type, token }), keepalive: true });
+      const ac = window.EOM_APPCHECK ? await EOM_APPCHECK.token() : ''; // يمرّره السكربت إلى Firestore
+      await fetch(hook, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id, type, token, ac }), keepalive: true });
     } catch (e) { console.warn('provider mail', e); }
   }
   const retryBookings = () => cloudBook(state.bookings.filter(b => b.sync === 'pending')).then(r => {

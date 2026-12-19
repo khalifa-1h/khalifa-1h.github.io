@@ -49,9 +49,10 @@
   /* ---------- Firebase ---------- */
   const loadScript = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   async function loadFB() {
-    if (!window.firebase?.firestore) {
-      await loadScript(FBASE + 'firebase-app-compat.js'); await loadScript(FBASE + 'firebase-auth-compat.js'); await loadScript(FBASE + 'firebase-firestore-compat.js');
-    }
+    await window.EOM_APPCHECK?.init(); // App Check قبل أي طلب لـ Auth أو Firestore
+    if (!window.firebase?.initializeApp) await loadScript(FBASE + 'firebase-app-compat.js');
+    if (!firebase.auth) await loadScript(FBASE + 'firebase-auth-compat.js');
+    if (!firebase.firestore) await loadScript(FBASE + 'firebase-firestore-compat.js');
     if (!firebase.apps.length) firebase.initializeApp(FBCFG);
     firebase.auth().languageCode = 'ar';
   }

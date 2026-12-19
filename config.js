@@ -23,6 +23,8 @@ window.EXPLORE_OM_CONFIG = {
   smsLive: false,
   smsOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
   cloudOrigins: ['https://khalifa-1h.github.io', 'http://localhost:5173'],
+  // مفتاح موقع reCAPTCHA Enterprise لـ Firebase App Check (عام وليس سراً؛ مقيّد بنطاقات الموقع). اتركه فارغاً لإيقاف App Check
+  appCheckKey: '6LcR-0suAAAAAPxEE-OEMlcydRPWDiax6dn3II2E',
   // رابط Google Apps Script (/exec) الذي يرسل بريداً لمزوّد الخدمة عند كل حجز أو إلغاء؛ اتركه فارغاً لإيقاف البريد
   bookingMailHook: 'https://script.google.com/macros/s/AKfycbx-xtiZBtdQMeKXF9JH3fuYma3qyeFm3vuuqOcx8AEqlxao1vpH1ecy6JKVKc9sjRFr9A/exec'
 };
