@@ -248,6 +248,7 @@
     };
     show(); setInterval(show, 7000);
 
+    const expCount = $('[data-count-exps]'); if (expCount) expCount.dataset.count = EXPERIENCES.length; // عدد التجارب الفعلي
     $$('[data-count]').forEach(el => {
       const target = +el.dataset.count; let n = 0;
       const step = () => { n = Math.min(target, n + Math.ceil(target / 28)); el.textContent = n; if (n < target) requestAnimationFrame(step); };

@@ -9,24 +9,24 @@
   <link rel="canonical" href="https://khalifa-1h.github.io/terms.html">
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="theme.css?v=1">
   <style>
-    :root { --deep: #062a33; --sea: #0e7c86; --sand: #f7f1e6; --ink: #1d2b30; --ink-2: #55666b; --gold: #d9a441; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 400 1rem/1.9 'IBM Plex Sans Arabic', system-ui, sans-serif; color: var(--ink); background: var(--sand); }
-    header { background: radial-gradient(circle at 20% 0%, #12707f, var(--deep) 70%); color: #fff; padding: 36px 20px 44px; text-align: center; }
+    body { margin: 0; font: 400 1rem/1.9 'IBM Plex Sans Arabic', system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+    header { background: radial-gradient(circle at 20% 0%, #12707f, #062a33 70%); color: #fff; padding: 36px 20px 44px; text-align: center; }
     header img { width: 72px; height: 72px; }
-    h1, h2 { font-family: 'Noto Kufi Arabic', sans-serif; }
+    h1, h2 { font-family: 'Noto Kufi Arabic', sans-serif; font-weight: 600; }
     h1 { margin: 10px 0 4px; font-size: 1.9rem; }
     header p { margin: 0; opacity: .8; }
-    main { max-width: 760px; margin: -24px auto 40px; background: #fff; border-radius: 22px; padding: 28px 26px; box-shadow: 0 12px 40px rgba(6, 42, 51, .12); }
-    h2 { color: var(--deep); font-size: 1.1rem; margin: 26px 0 6px; }
+    main { max-width: 760px; margin: -24px auto 40px; background: var(--card); border-radius: 22px; padding: 28px 26px; box-shadow: var(--sh-2), inset 0 0 0 1px var(--line); }
+    h2 { color: var(--head); font-size: 1.1rem; margin: 26px 0 6px; }
     ul { padding-inline-start: 22px; }
     .updated, .see { color: var(--ink-2); font-size: .9rem; }
-    .see { margin-top: 26px; border-top: 1px solid #eee3cf; padding-top: 14px; }
-    .draft { background: #fbeedd; color: #8a5a14; border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin-top: 0; }
-    .blank { background: #fff4d6; color: #8a5a14; border-radius: 6px; padding: 0 6px; font-weight: 600; }
+    .see { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .draft { background: var(--tint-warn); color: var(--tint-warn-ink); border-radius: 12px; padding: 10px 14px; font-size: .9rem; margin-top: 0; }
+    .blank { background: var(--tint-gold); color: var(--tint-warn-ink); border-radius: 6px; padding: 0 6px; font-weight: 600; }
     a { color: var(--sea); }
-    .back { display: inline-block; margin-top: 18px; padding: 10px 20px; border-radius: 99px; background: var(--deep); color: #fff; text-decoration: none; font-weight: 600; }
+    .back { display: inline-block; margin-top: 18px; padding: 10px 20px; border-radius: 99px; background: #062a33; color: #fff; text-decoration: none; font-weight: 500; box-shadow: inset 0 0 0 1px rgba(214, 182, 115, .35); }
     html[lang="en"] main.ar, html[lang="ar"] main.en, html[lang="en"] .t-ar, html[lang="ar"] .t-en { display: none; }
     html[lang="en"] body { line-height: 1.75; }
     .lang { display: inline-block; margin-top: 12px; color: #fff; opacity: .85; font-size: .9rem; }
