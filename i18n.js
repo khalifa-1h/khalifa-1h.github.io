@@ -16,6 +16,25 @@
   const root = document.documentElement;
   root.lang = lang; root.dir = en ? 'ltr' : 'rtl';
 
+  /* الوضع الليلي/النهاري: اختيار المستخدم (mazar.theme) أو إعداد الجهاز، قبل رسم الصفحة لتجنّب الوميض.
+     أي عنصر يحمل data-theme-toggle يبدّل بين الوضعين. */
+  const THEME = 'mazar.theme';
+  const sysDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const applyTheme = t => {
+    root.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#061a1f' : '#062a33');
+  };
+  let saved = null; try { saved = localStorage.getItem(THEME); } catch { /* */ }
+  applyTheme(saved === 'dark' || saved === 'light' ? saved : sysDark() ? 'dark' : 'light');
+  document.addEventListener('DOMContentLoaded', () => applyTheme(root.dataset.theme)); // لون شريط المتصفح بعد قراءة الوسوم
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', e => { let s2 = null; try { s2 = localStorage.getItem(THEME); } catch { /* */ } if (!s2) applyTheme(e.matches ? 'dark' : 'light'); });
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest?.('[data-theme-toggle]')) return;
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME, t); } catch { /* */ }
+    applyTheme(t);
+  });
+
   const AR = /[\u0600-\u06FF]/;
   const I = window.EOM_I18N = {
     lang, en,

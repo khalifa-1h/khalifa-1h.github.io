@@ -10,7 +10,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ic = (n, v = 'ph') => `<i class="${v} ph-${n}" aria-hidden="true"></i>`;
+  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
   const L10N = window.EOM_I18N || { en: false, locale: 'ar-OM-u-nu-latn' };
   const LOC = L10N.locale;
   L10N.applyData?.();
@@ -116,6 +116,7 @@
         ${partner?.status === 'approved' || isAdm || calExps().length ? `<nav class="tabs" role="tablist">${tabBtn('bookings', 'calendar-check', 'الحجوزات')}${calExps().length ? tabBtn('cal', 'calendar-dots', 'التقويم') : ''}${partner?.status === 'approved' ? tabBtn('exps', 'compass', 'تجاربي') : ''}${isAdm ? tabBtn('review', 'seal-check', 'المراجعة', '<b class="tab-n" id="revN" hidden></b>') : ''}</nav>` : ''}
         <span class="live" title="تتحدث تلقائياً">${ic('broadcast', 'ph-fill')} مباشر</span>
         <div class="top-act">
+          <button class="btn ghost sm theme-btn" type="button" data-theme-toggle title="${L10N.en ? 'Day / night' : 'الوضع الليلي أو النهاري'}" aria-label="${L10N.en ? 'Day / night' : 'الوضع الليلي أو النهاري'}">${ic('moon-stars')}${ic('sun')}</button>
           <button class="btn ghost sm" data-lang-toggle data-noi18n lang="${L10N.en ? 'ar' : 'en'}" title="${L10N.en ? 'العربية' : 'English'}">${L10N.en ? 'ع' : 'EN'}</button>
           <div class="bell-wrap"><button class="btn ghost sm bell" data-bell aria-haspopup="true" aria-expanded="false" title="التنبيهات">${ic('bell', 'ph-fill')}<b class="bell-n" id="bellN" hidden></b></button><div class="bell-pop" id="bellPop" hidden></div></div>
           <button class="btn ghost sm" data-export>${ic('file-csv')} <span>تصدير</span></button>
@@ -487,7 +488,7 @@
     approved: ['مفعّل', 'check-circle', 'in'], suspended: ['موقوف', 'prohibit', 'bad'] };
   const echip = st => { const x = EST[st] || [st, 'circle', '']; return `<span class="st ${x[2]}">${ic(x[1], 'ph-fill')} ${x[0]}</span>`; };
   const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
-  const pic = e => !e ? '' : e.cover || (/^(data:|https?:)/.test(e.img || '') ? e.img : `assets/img/${e.img}.jpg`);
+  const pic = e => !e ? '' : e.cover || (/^(data:|https?:)/.test(e.img || '') ? e.img : `assets/img/${e.img}-sm.webp`);
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   const r3 = n => Math.round(n * 1000) / 1000;
   let partner = null, isAdm = false, view = 'bookings', myExps = [], unsubMine = null, unsubRev = [], ed = null;

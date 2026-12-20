@@ -1,0 +1,106 @@
+/* =========================================================
+   MAZAR OMAN — الهوية البصرية v3 (مصدر موحّد للألوان والخطوط)
+   يُحمَّل قبل styles.css و provider.css في كل الصفحات.
+   الألوان: بحري عميق، فيروزي، ذهبي، رملي — مستوحاة من بحر عُمان وجبالها ورمالها.
+   الخطوط: Noto Kufi Arabic للعناوين، IBM Plex Sans Arabic للنصوص (مستضافة في assets/fonts).
+   الوضع الليلي: html[data-theme="dark"] (يضبطه i18n.js من اختيار المستخدم أو إعداد الجهاز).
+   ========================================================= */
+:root {
+  color-scheme: light;
+  /* البحر والجبال */
+  --deep: #062a33;      /* أسطح داكنة: التذييل، الأزرار المختارة */
+  --deep-2: #0a3b47;
+  --sea: #0b5563;
+  --sea-2: #0e7383;
+  --turq: #1d9c96;      /* فيروزي */
+  --sea-bg: #0b5563;    /* خلفيات بحرية ثابتة في الوضعين (نص أبيض فوقها) */
+  --sea-bg-2: #0e7383;
+  --foam: #e3f1ef;
+  /* الرمل والذهب */
+  --sand: #ead9b8;
+  --sand-2: #f6efe1;
+  --gold: #b8913f;
+  --gold-2: #d6b673;
+  --sun: #b8863b;       /* لون الإجراء الرئيسي (ذهبي دافئ) */
+  --sun-2: #93682a;
+  /* الأسطح والنص */
+  --bg: #f7f3ec;
+  --card: #ffffff;
+  --glass: rgba(255, 255, 255, .86);
+  --glass-strong: rgba(255, 255, 255, .97);
+  --head: #0a2f38;      /* لون العناوين */
+  --ink: #15262b;
+  --ink-2: #52646a;
+  --ink-3: #8a989c;
+  --line: #e6ded0;
+  /* الحالات */
+  --ok: #1f7a55;
+  --bad: #b9382c;
+  --warn: #a26a00;
+  --tint-ok: #e3f2ea;
+  --tint-warn: #fbf0dc;
+  --tint-warn-ink: #7a5200;
+  --tint-bad: #fae3df;
+  --tint-gold: #f8efdc;
+  /* الشكل */
+  --r: 20px;
+  --r-sm: 14px;
+  --sh-1: 0 1px 2px rgba(6, 42, 51, .05), 0 6px 18px -10px rgba(6, 42, 51, .18);
+  --sh-2: 0 18px 40px -20px rgba(6, 42, 51, .34);
+  --sh-3: 0 40px 80px -34px rgba(6, 42, 51, .5);
+  --ff-h: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --ff: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --ease: cubic-bezier(.22, .8, .24, 1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --deep: #0f4752;
+  --deep-2: #0c3a44;
+  --sea: #5cc3bd;
+  --sea-2: #3aa9a3;
+  --turq: #4cc6be;
+  --foam: #10363d;
+  --sand: #3b4a45;
+  --sand-2: #12313a;
+  --gold: #d6b673;
+  --gold-2: #e8cf96;
+  --sun: #c99a4c;
+  --sun-2: #a87b33;
+  --bg: #061a1f;
+  --card: #0c252c;
+  --glass: rgba(9, 31, 37, .86);
+  --glass-strong: rgba(11, 36, 43, .97);
+  --head: #f1e8d6;
+  --ink: #e4ebe9;
+  --ink-2: #a6b7b8;
+  --ink-3: #758a8c;
+  --line: #1f3d44;
+  --ok: #5cc795;
+  --bad: #f08074;
+  --warn: #e0b257;
+  --tint-ok: #123629;
+  --tint-warn: #352a12;
+  --tint-warn-ink: #f0cd84;
+  --tint-bad: #3b1d1a;
+  --tint-gold: #2f2610;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px -12px rgba(0, 0, 0, .6);
+  --sh-2: 0 20px 44px -20px rgba(0, 0, 0, .7);
+  --sh-3: 0 40px 80px -30px rgba(0, 0, 0, .8);
+}
+
+/* الطباعة الأساسية: عناوين خفيفة الوزن وواضحة، ونصوص مريحة للقراءة */
+body { font-family: var(--ff); font-weight: 400; line-height: 1.75; color: var(--ink); background: var(--bg); transition: background-color .3s, color .3s; }
+h1, h2, h3, h4 { font-family: var(--ff-h); font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+html[lang="en"] h1, html[lang="en"] h2, html[lang="en"] h3 { letter-spacing: -.01em; line-height: 1.2; }
+::selection { background: var(--gold-2); color: #1b1204; }
+
+/* زر الوضع الليلي/النهاري (يظهر في الشريط العلوي للتطبيق ولوحة المزوّد) */
+.theme-btn .ph-sun { display: none; }
+html[data-theme="dark"] .theme-btn .ph-sun { display: inline-block; }
+html[data-theme="dark"] .theme-btn .ph-moon-stars { display: none; }
+
+/* ظهور ناعم للأقسام عند التمرير */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }

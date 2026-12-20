@@ -5,6 +5,7 @@ const CATEGORIES = [
   { id: 'all', name: 'الكل', icon: 'compass' },
   { id: 'camping', name: 'تخييم', icon: 'tent' },
   { id: 'diving', name: 'غوص', icon: 'wave' },
+  { id: 'cruises', name: 'رحلات بحرية', icon: 'sailboat' },
   { id: 'hiking', name: 'هايكنج', icon: 'mountain' },
   { id: 'museums', name: 'متاحف', icon: 'museum' },
   { id: 'events', name: 'فعاليات', icon: 'ticket' },
@@ -77,6 +78,17 @@ const EXPERIENCES = [
     includes: ['قارب سريع', 'قناع وزعانف وسترة نجاة', 'مياه وفاكهة'],
     bring: ['ملابس سباحة', 'واقي شمس', 'منشفة'],
     meet: 'مرسى الموج، مسقط', times: ['08:00', '10:30', '15:00'],
+  },
+  {
+    id: 'dolphin-cruise', cat: 'cruises', title: 'رحلة بحرية ومشاهدة الدلافين في مسقط', en: 'Muscat Dolphin Watching Cruise',
+    region: 'مسقط', duration: '3 ساعات', price: 18, rating: 0, reviews: 0, seats: 20,
+    img: 'cruise-boat', fb: 'cat-cruises', gal: ['cat-cruises', 'musandam'], coords: [23.58, 58.6], level: 'للجميع', season: 'أكتوبر – مايو',
+    tagline: 'صباح على ساحل مسقط بين الجبال والخلجان، تبحث فيه عن أسراب الدلافين.',
+    desc: 'رحلة بقارب مريح من مرسى بندر الروضة على امتداد ساحل مسقط الصخري. نبحث عن الدلافين التي تعيش في هذه المياه، ثم نتوقف في خليج هادئ للسباحة قبل العودة مع مشاهد الجبال والقلاع.',
+    highlights: ['مشاهدة الدلافين في بيئتها', 'خلجان ساحل مسقط', 'توقف للسباحة', 'مناسبة للعائلات'],
+    includes: ['قارب وطاقم مرخّص', 'سترات نجاة لجميع الأعمار', 'ماء ومشروبات خفيفة'],
+    bring: ['ملابس سباحة', 'واقي شمس', 'قبعة ونظارة شمسية'],
+    meet: 'مرسى بندر الروضة – مسقط', times: ['07:00', '09:30'],
   },
   {
     id: 'wadi-shab', cat: 'hiking', title: 'وادي شاب', en: 'Wadi Shab Hike & Swim',
@@ -202,6 +214,7 @@ const SEASONS = {
   'daymaniyat-dive': [5, 6, 7, 8, 9, 10], 'musandam-dive': [1, 2, 3, 4, 5, 10, 11, 12], 'fahal-snorkel': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   'wadi-shab': [1, 2, 3, 4, 10, 11, 12], 'jebel-shams': [1, 2, 3, 4, 10, 11, 12], 'bani-awf': [1, 2, 3, 4, 10, 11, 12],
   'opera': [1, 2, 3, 4, 5, 9, 10, 11, 12], 'salalah-festival': [7, 8, 9], 'muscat-nights': [1, 2], 'motorsport': [1, 2, 3, 10, 11, 12],
+  'dolphin-cruise': [1, 2, 3, 4, 5, 10, 11, 12],
 };
 
 /* دليل مسارات الهايكنج: اسم | المسافة | الصعوبة */
@@ -241,10 +254,11 @@ const BADGES = [
 /* ============ إضافات مستوحاة من المنصات العالمية ============ */
 
 /* أيقونات Phosphor لكل نوع خدمة */
-const CAT_ICON = { all: 'compass', camping: 'tent', diving: 'person-simple-swim', hiking: 'person-simple-hike', museums: 'bank', events: 'ticket' };
-const CAT_WM = { all: 'globe-hemisphere-east', camping: 'campfire', diving: 'fish', hiking: 'mountains', museums: 'bank', events: 'mask-happy' };
-const CAT_IMG = { all: 'hero', camping: 'sharqiya', diving: 'daymaniyat', hiking: 'wadishab', museums: 'nationalmuseum', events: 'opera' };
-const CAT_DESC = { camping: 'ليالٍ تحت النجوم', diving: 'شعاب وسلاحف', hiking: 'وديان وقمم', museums: 'تاريخ وتراث', events: 'عروض ومهرجانات' };
+const CAT_ICON = { all: 'compass', camping: 'tent', diving: 'person-simple-swim', cruises: 'sailboat', hiking: 'person-simple-hike', museums: 'bank', events: 'ticket' };
+const CAT_WM = {}; // لم تعد مستخدمة: الأقسام بصور حقيقية
+/* صورة كل قسم (صور حقيقية مرخّصة، انظر credits.js)، وهي أيضاً الصورة الافتراضية لتجارب المزوّدين */
+const CAT_IMG = { all: 'cat-all', camping: 'cat-camping', diving: 'cat-diving', cruises: 'cat-cruises', hiking: 'cat-hiking', museums: 'cat-museums', events: 'cat-events' };
+const CAT_DESC = { camping: 'ليالٍ تحت النجوم', diving: 'شعاب وسلاحف', cruises: 'قوارب وخلجان', hiking: 'وديان وقمم', museums: 'تاريخ وتراث', events: 'عروض ومهرجانات' };
 
 /* خيارات الحجز (مثل باقات GetYourGuide) */
 const TIERS = {
@@ -266,6 +280,10 @@ const TIERS = {
     { id: 'std', name: 'تذكرة دخول', desc: 'دخول جميع القاعات', mult: 1 },
     { id: 'guided', name: 'جولة مع مرشد', desc: 'جولة 60 دقيقة بالعربية أو الإنجليزية', mult: 2 },
   ],
+  cruises: [
+    { id: 'std', name: 'قارب مشترك', desc: 'مقعد على قارب مشترك مع مرشد', mult: 1 },
+    { id: 'private', name: 'قارب خاص', desc: 'قارب لمجموعتك حتى 8 أشخاص', mult: 3 },
+  ],
   events: [
     { id: 'std', name: 'تذكرة عادية', desc: 'دخول عام', mult: 1 },
     { id: 'vip', name: 'تذكرة VIP', desc: 'مقاعد مميزة + دخول سريع + ضيافة', mult: 2.5 },
@@ -278,6 +296,7 @@ const ADDONS = {
   diving: [{ id: 'pickup', name: 'نقل من الفندق', price: 8, icon: 'car-profile' }, { id: 'gopro', name: 'تصوير تحت الماء', price: 10, icon: 'camera' }, { id: 'wetsuit', name: 'بدلة غوص إضافية', price: 4, icon: 'drop' }],
   hiking: [{ id: 'pickup', name: 'نقل 4×4', price: 10, icon: 'jeep' }, { id: 'kit', name: 'حقيبة معدات هايكنج', price: 5, icon: 'backpack' }, { id: 'photo', name: 'مصوّر محترف', price: 12, icon: 'camera' }],
   museums: [{ id: 'audio', name: 'دليل صوتي', price: 1, icon: 'headset' }, { id: 'cafe', name: 'قسيمة مقهى المتحف', price: 2, icon: 'storefront' }],
+  cruises: [{ id: 'pickup', name: 'نقل من الفندق', price: 6, icon: 'car-profile' }, { id: 'snorkel', name: 'معدات غطس سطحي', price: 4, icon: 'swimming-pool' }],
   events: [{ id: 'parking', name: 'موقف مميز', price: 3, icon: 'car-profile' }, { id: 'meal', name: 'وجبة عشاء', price: 5, icon: 'storefront' }],
 };
 
@@ -286,6 +305,7 @@ const NOT_INCLUDED = {
   diving: ['الإكراميات', 'رخصة الغوص'],
   hiking: ['النقل من المدن (متاح كإضافة)', 'التأمين الشخصي'],
   museums: ['الطعام والشراب', 'المعارض الخاصة ذات الرسوم'],
+  cruises: ['الإكراميات', 'النقل من الفندق (متاح كإضافة)'],
   events: ['الطعام والشراب داخل الموقع', 'المواقف'],
 };
 
@@ -294,6 +314,7 @@ const FAQ = {
   diving: [['هل أحتاج رخصة غوص؟', 'لا لخيار "تجربة الغوص". للغوص العميق تحتاج رخصة Open Water على الأقل.'], ['هل المعدات معقّمة؟', 'نعم، تُعقّم جميع المعدات بعد كل استخدام.'], ['متى أفضل رؤية تحت الماء؟', 'غالباً في الصباح الباكر وفي الفترة من مايو إلى أكتوبر.']],
   hiking: [['ما مستوى اللياقة المطلوب؟', 'يعتمد على المسار؛ المستوى موضّح في تفاصيل كل رحلة.'], ['هل يمكن إلغاء الرحلة بسبب الحرارة؟', 'نعم، نُلغي أو نؤجل الرحلة إذا تجاوزت الحرارة الحد الآمن مع استرداد كامل.'], ['هل المسار آمن؟', 'جميع المرشدين معتمدون ويحملون حقيبة إسعافات وجهاز تتبّع.']],
   museums: [['هل يوجد خصم للطلاب؟', 'نعم، يحصل الطلاب وكبار السن على خصم عند إبراز البطاقة.'], ['هل المتحف مهيأ لذوي الإعاقة؟', 'نعم، جميع القاعات مهيأة للكراسي المتحركة.'], ['هل التصوير مسموح؟', 'مسموح بدون فلاش في أغلب القاعات.']],
+  cruises: [['هل رؤية الدلافين مضمونة؟', 'الدلافين حيوانات برية نراها في معظم الرحلات، لكن رؤيتها غير مضمونة.'], ['هل الرحلة مناسبة للأطفال؟', 'نعم، تتوفر سترات نجاة بمقاسات الأطفال، والقارب مظلّل.'], ['ماذا لو كان البحر هائجاً؟', 'تُلغى الرحلة أو تؤجَّل مع استرداد كامل أو موعد بديل.']],
   events: [['هل يمكن نقل التذكرة لشخص آخر؟', 'نعم، من صفحة "حجوزاتي" حتى قبل الفعالية بساعتين.'], ['متى تفتح الأبواب؟', 'قبل موعد البداية بـ 45 دقيقة.'], ['هل الفعالية مناسبة للعائلات؟', 'نعم، ما لم يُذكر غير ذلك في التفاصيل.']],
 };
 
@@ -314,6 +335,7 @@ const ITINERARY = {
   'opera': [['18:45', 'الوصول والجولة', 'جولة معمارية قصيرة'], ['19:30', 'بداية العرض', ''], ['20:30', 'استراحة', ''], ['21:30', 'نهاية العرض', '']],
   'salalah-festival': [['16:00', 'فتح الأبواب', ''], ['17:00', 'الفنون الشعبية', ''], ['19:00', 'العروض المسائية', ''], ['22:00', 'الإغلاق', '']],
   'motorsport': [['16:00', 'فتح البوابات', 'منطقة العائلات والمأكولات'], ['16:45', 'عروض الدريفت', 'جولات استعراضية'], ['18:00', 'سباق الرالي', 'على المضمار الترابي'], ['19:30', 'لقاء السائقين', 'صور وتواقيع']],
+  'dolphin-cruise': [['+0', 'الإبحار من المرسى', 'تعليمات السلامة على القارب'], ['+30', 'البحث عن الدلافين', 'على امتداد ساحل مسقط'], ['+100', 'خليج هادئ', 'سباحة واستراحة'], ['+150', 'العودة', 'مع مشاهد الجبال والقلاع']],
   'muscat-nights': [['16:00', 'فتح الأبواب', ''], ['18:00', 'القرية التراثية', ''], ['20:00', 'عرض الدرون', ''], ['21:00', 'الألعاب النارية', '']],
 };
 
@@ -323,7 +345,7 @@ const FLAGS = {
   'daymaniyat-dive': { durH: 5, cert: 'رخصة Open Water للغوص العميق' }, 'musandam-dive': { durH: 9, cert: 'رخصة Advanced مفضّلة' }, 'fahal-snorkel': { family: 1, durH: 2 },
   'wadi-shab': { durH: 4, pick: 1 }, 'jebel-shams': { durH: 5 }, 'bani-awf': { durH: 7, cert: 'لياقة عالية والقدرة على السباحة' },
   'national-museum': { family: 1, durH: 2.5, access: 1, pick: 1 }, 'bait-zubair': { family: 1, durH: 2, access: 1 }, 'across-ages': { family: 1, durH: 2, access: 1 },
-  'opera': { durH: 3 }, 'salalah-festival': { family: 1, durH: 6 }, 'muscat-nights': { family: 1, durH: 5 }, 'motorsport': { family: 1, durH: 4 },
+  'opera': { durH: 3 }, 'salalah-festival': { family: 1, durH: 6 }, 'muscat-nights': { family: 1, durH: 5 }, 'motorsport': { family: 1, durH: 4 }, 'dolphin-cruise': { family: 1, durH: 3 },
 };
 
 /* أكواد الخصم التجريبية */

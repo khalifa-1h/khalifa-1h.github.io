@@ -1,4 +1,4 @@
-/* حقوق الصور — Wikimedia Commons */
+/* حقوق الصور — Wikimedia Commons و Unsplash (رخصة Unsplash: استخدام تجاري مجاني دون إلزام بالإسناد، ونذكر المصوّر تقديراً) */
 const PHOTO_CREDITS = {
   "sharqiya": {
     "title": "File:Wahiba Sands 03.jpg",
@@ -123,5 +123,13 @@ const PHOTO_CREDITS = {
   "u-desert-stars": { "title": "u-desert-stars.jpg", "page": "", "artist": "", "license": "صورة أضافها صاحب المنصة: يجب التأكد من حقوق استخدامها قبل النشر العام" },
   "u-drift": { "title": "u-drift.jpg", "page": "", "artist": "", "license": "صورة أضافها صاحب المنصة: يجب التأكد من حقوق استخدامها قبل النشر العام" },
   "u-luxury-camp": { "title": "u-luxury-camp.jpg", "page": "", "artist": "", "license": "صورة أضافها صاحب المنصة: يجب التأكد من حقوق استخدامها قبل النشر العام" },
-  "u-rally": { "title": "u-rally.jpg", "page": "", "artist": "", "license": "صورة أضافها صاحب المنصة: يجب التأكد من حقوق استخدامها قبل النشر العام" }
+  "u-rally": { "title": "u-rally.jpg", "page": "", "artist": "", "license": "صورة أضافها صاحب المنصة: يجب التأكد من حقوق استخدامها قبل النشر العام" },
+  "cat-all": {"title":"Shallow focus photo of compass","page":"https://unsplash.com/photos/shallow-focus-photo-of-compass-NXt5PrOb_7U","artist":"Aaron Burden","license":"Unsplash License"},
+  "cat-camping": {"title":"A white tent stands in a vast desert landscape","page":"https://unsplash.com/photos/a-white-tent-stands-in-a-vast-desert-landscape-_1bT3D5wsJg","artist":"Bernd Dittrich","license":"Unsplash License"},
+  "cat-diving": {"title":"Closeup photo of school of fish","page":"https://unsplash.com/photos/closeup-photo-of-school-of-fish-5kllej3asYE","artist":"Francesco Ungaro","license":"Unsplash License"},
+  "cat-hiking": {"title":"A body of water surrounded by mountains and palm trees","page":"https://unsplash.com/photos/a-body-of-water-surrounded-by-mountains-and-palm-trees-iQ7UkufQv6E","artist":"Amalia Peigneux","license":"Unsplash License"},
+  "cat-museums": {"title":"Brown concrete building under blue sky","page":"https://unsplash.com/photos/brown-concrete-building-under-blue-sky-during-daytime-ZQ6bjPMZcY8","artist":"Ruben Hanssen","license":"Unsplash License"},
+  "cat-events": {"title":"Royal Opera House Muscat at night","page":"https://unsplash.com/photos/a-group-of-people-standing-in-front-of-a-building-C3OzFArztws","artist":"Daniele Levis Pelusi","license":"Unsplash License"},
+  "cat-cruises": {"title":"Brown boat on sea near mountain","page":"https://unsplash.com/photos/brown-boat-on-sea-near-mountain-during-daytime-VNgMlJhRDM4","artist":"Julius Yls","license":"Unsplash License"},
+  "cruise-boat": {"title":"White boat on body of water near mountain","page":"https://unsplash.com/photos/white-boat-on-body-of-water-near-mountain-during-daytime-86yYTDJk5FY","artist":"Julius Yls","license":"Unsplash License"},
 };

@@ -1,7 +1,7 @@
 /* MAZAR OMAN — عامل الخدمة: تشغيل بدون إنترنت وتحميل أسرع */
-const VERSION = 'eom-v22';
+const VERSION = 'eom-v25';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'credits.js', 'config.js', 'appcheck.js', 'i18n.js', 'i18n-en.js', 'privacy.html', '404.html',
-  'manifest.webmanifest', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/img/hero.jpg'];
+  'manifest.webmanifest', 'assets/logo.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'theme.css', 'assets/fonts/fonts.css', 'assets/icons/light.css', 'assets/icons/fill.css', 'assets/img/hero.webp'];
 /* مصادر خارجية ثابتة يمكن حفظها (الخطوط والأيقونات ومكتبة QR) — لا نحفظ أبداً طلبات تسجيل الدخول */
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com\/@phosphor-icons|cdnjs\.cloudflare\.com\/ajax\/libs\/qrcodejs)\//;
 

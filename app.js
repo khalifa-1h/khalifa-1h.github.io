@@ -14,11 +14,15 @@
   const T = window.T || (s => s);
   const fmt = n => (Math.round(n * 1000) / 1000).toLocaleString(LOC, { maximumFractionDigits: 3 });
   const omr = n => EN ? `${fmt(n)} OMR` : `${fmt(n)} ر.ع`;
-  const src = k => /^(data:|https?:)/.test(k || '') ? k : `assets/img/${k}.jpg`;
-  const img = (key, fb, alt, extra = '') =>
-    `<img src="${src(key)}" alt="${esc(alt)}" loading="lazy" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${src(fb || 'hero')}'}">`;
-  const ic = (n, v = 'ph') => `<i class="${v} ph-${n}" aria-hidden="true"></i>`;
-  const wm = n => `<i class="ph-duotone ph-${n} wm" aria-hidden="true"></i>`;
+  /* الصور محلية بصيغة WebP بحجمين: name.webp (1600px) و name-sm.webp (640px)، وتُحمَّل تدريجياً */
+  const local = k => !/^(data:|https?:)/.test(k || '');
+  const src = (k, sm) => local(k) ? `assets/img/${k}${sm ? '-sm' : ''}.webp` : k;
+  const img = (key, fb, alt, extra = '', sizes = '(max-width: 760px) 94vw, 460px') =>
+    `<img src="${src(key, true)}"${local(key) ? ` srcset="${src(key, true)} 640w, ${src(key)} 1600w" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.removeAttribute('srcset');this.src='${src(fb || 'hero', true)}'}">`;
+  const thumb = k => `<img class="cthumb" src="${src(k, true)}" alt="" loading="lazy" decoding="async">`;
+  // أيقونات خطّية رفيعة موحّدة؛ التعبئة للنجوم والقلب فقط
+  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
+  const wm = () => '';
   const byId = id => EXPERIENCES.find(e => e.id === id) || PSEEN[id];
   const catName = id => CATEGORIES.find(c => c.id === id)?.name || '';
   const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -149,7 +153,7 @@
       if (cur && $('#revBox') && !$('#rvForm')?.contains(document.activeElement)) $('#revBox').innerHTML = revBoxHTML(cur);
     } catch (e) { revsAt = 0; console.warn('reviews', e); }
   }
-  const galHTML = e => { const gal = [e.img, ...(e.gal || [])]; return `<div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`)).join('')}</div>`; };
+  const galHTML = e => { const gal = [e.img, ...(e.gal || [])]; return `<div class="gal ${gal.length < 2 ? 'one' : ''}">${gal.slice(0, 3).map((g, i) => img(g, e.fb, `${e.title} ${i + 1}`, i ? '' : 'fetchpriority="high"', i ? '(max-width: 760px) 1px, 380px' : '(max-width: 760px) 100vw, 780px')).join('')}</div>`; };
 
   const blankF = () => ({ max: 0, dur: '', level: '', family: false, region: '' });
   const ui = {
@@ -250,7 +254,7 @@
       setTimeout(step, 500);
     });
 
-    $('#svcTabs').innerHTML = CATEGORIES.map(c => `<button type="button" class="svc-tab ${c.id === ui.cat ? 'on' : ''}" data-svc="${c.id}" role="tab">${wm(CAT_WM[c.id])}${ic(CAT_ICON[c.id], 'ph-duotone')} ${c.id === 'all' ? 'كل التجارب' : c.name}</button>`).join('');
+    $('#svcTabs').innerHTML = CATEGORIES.map(c => `<button type="button" class="svc-tab ${c.id === ui.cat ? 'on' : ''}" data-svc="${c.id}" role="tab">${thumb(CAT_IMG[c.id])}<span>${c.id === 'all' ? 'كل التجارب' : c.name}</span></button>`).join('');
     $('#sDate').min = today();
   }
 
@@ -280,8 +284,7 @@
       const list = EXPERIENCES.filter(e => e.cat === c.id);
       const from = Math.min(...list.map(unit));
       return `<button class="svc ${ui.cat === c.id ? 'on' : ''}" data-svc="${c.id}">
-        ${img(CAT_IMG[c.id], 'hero', '', 'class="photo"')}${wm(CAT_WM[c.id])}
-        <span class="ico">${ic(CAT_ICON[c.id], 'ph-duotone')}</span>
+        ${img(CAT_IMG[c.id], 'hero', '', 'class="photo"', '(max-width: 760px) 50vw, 33vw')}
         <b>${c.name}</b><small>${CAT_DESC[c.id]} · ${list.length} تجارب</small>
         <span class="from">ابتداءً من ${omr(from)} ${ic('arrow-left')}</span>
       </button>`;
@@ -291,7 +294,7 @@
   function renderChips() {
     $('#chips').innerHTML = CATEGORIES.map(c => {
       const n = c.id === 'all' ? EXPERIENCES.length : EXPERIENCES.filter(e => e.cat === c.id).length;
-      return `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${wm(CAT_WM[c.id])}${ic(CAT_ICON[c.id], 'ph-duotone')} ${c.name} <span class="n">${n}</span></button>`;
+      return `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${thumb(CAT_IMG[c.id])}<span>${c.name}</span> <span class="n">${n}</span></button>`;
     }).join('');
     $$('.svc-tab').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
     $$('.svc').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
@@ -1055,7 +1058,7 @@
     }
     $('#sheetCard').innerHTML = `${top(login ? 'تسجيل الدخول' : 'إنشاء حساب')}
       <div class="auth">
-        <aside class="auth-art">${img('u-desert-stars', 'sharqiya', '')}
+        <aside class="auth-art">${img('u-desert-stars', 'sharqiya', '', '', '(max-width: 860px) 100vw, 50vw')}
           <div class="auth-art-in">${LOGO('xl')}<h2>MAZAR OMAN</h2><p>حسابك بوابتك لكل مغامرات السلطنة.</p>
             <ul>${perks.map(([i, t]) => `<li>${ic(i, 'ph-duotone')}<span>${t}</span></li>`).join('')}</ul></div>
         </aside>
@@ -1908,6 +1911,11 @@
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
   bind(); refresh(); tipOfDay(); cloudResume();
+  /* ظهور ناعم للأقسام وعناوينها عند التمرير */
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.section-head, .services, .routes, .passport, .faq, .trust-row').forEach(el => { el.classList.add('reveal'); io.observe(el); });
+  }
   if (EN) document.querySelectorAll('[data-pages]').forEach(a => { a.href = 'en/x/'; });
   fetchPartners().catch(e => console.warn('partners', e));
   fetchReviews();

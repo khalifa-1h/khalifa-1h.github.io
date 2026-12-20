@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="i18n.js?v=8"></script>
+  <script src="i18n.js?v=9"></script>
   <title>MAZAR OMAN | تجارب السفر داخل عُمان</title>
   <meta name="claude:search" content="Arabic travel experiences marketplace for Oman, in the style of Airbnb Experiences and GetYourGuide: book camping, diving, hiking, museum and event tickets with real photos. Visitors search, filter, switch to a map of Oman, pick a package and add-ons, check out with pay-later and get a QR e-ticket, plan routes, browse 99 hiking trails and earn explorer-passport levels. Deep sea teal, sand and sunset orange with animated water waves and watermark icons.">
   <meta name="theme-color" content="#062a33">
@@ -24,15 +24,12 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="MAZAR OMAN">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/icons/light.css">
+  <link rel="stylesheet" href="assets/icons/fill.css">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="theme.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 
@@ -74,7 +71,7 @@
     </a>
 
     <button class="mini-search" id="miniSearch" type="button">
-      <i class="ph ph-magnifying-glass"></i>
+      <i class="ph-light ph-magnifying-glass"></i>
       <span><b>إلى أين؟</b><small>أي تجربة · أي تاريخ · ضيوف</small></span>
     </button>
 
@@ -86,10 +83,11 @@
     </nav>
 
     <div class="top-actions">
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" data-theme-toggle aria-label="الوضع الليلي أو النهاري"><i class="ph-light ph-moon-stars"></i><i class="ph-light ph-sun"></i></button>
       <button class="icon-btn lang-btn" id="langBtn" type="button" data-lang-toggle aria-label="English" lang="en" data-noi18n>EN</button>
-      <button class="icon-btn" id="favBtn" aria-label="المفضلة"><i class="ph ph-heart"></i><span class="badge-count" id="favCount">0</span></button>
-      <button class="btn btn-glass" id="bookingsBtn"><i class="ph-duotone ph-ticket"></i><span class="lbl">حجوزاتي</span><span class="badge-count static" id="bookingCount">0</span></button>
-      <button class="avatar" id="passportBtn" aria-label="تسجيل الدخول"><i class="ph-duotone ph-user"></i><span id="avatarLvl">1</span></button>
+      <button class="icon-btn" id="favBtn" aria-label="المفضلة"><i class="ph-light ph-heart"></i><span class="badge-count" id="favCount">0</span></button>
+      <button class="btn btn-glass" id="bookingsBtn"><i class="ph-light ph-ticket"></i><span class="lbl">حجوزاتي</span><span class="badge-count static" id="bookingCount">0</span></button>
+      <button class="avatar" id="passportBtn" aria-label="تسجيل الدخول"><i class="ph-light ph-user"></i><span id="avatarLvl">1</span></button>
     </div>
   </header>
 
@@ -97,10 +95,9 @@
   <section class="hero" id="home">
     <div class="hero-slides" id="heroSlides"></div>
     <div class="hero-shade"></div>
-    <div class="bubbles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
     <div class="hero-content">
-      <span class="kicker"><i class="ph-fill ph-seal-check"></i> المنصة الأولى لتجارب السفر داخل سلطنة عُمان</span>
+      <span class="kicker"><i class="ph-light ph-seal-check"></i> المنصة الأولى لتجارب السفر داخل سلطنة عُمان</span>
       <h1>اكتشف عُمان<br><em>كما لم تعشها من قبل</em></h1>
       <p class="lead">من كثبان الشرقية إلى شعاب الديمانيات: احجز التخييم والغوص والهايكنج وتذاكر المتاحف والفعاليات، بتأكيد فوري وإلغاء مجاني.</p>
 
@@ -109,21 +106,21 @@
         <div class="svc-tabs" id="svcTabs" role="tablist"></div>
         <form class="search" id="searchForm" autocomplete="off">
           <label class="field where">
-            <span><i class="ph ph-map-pin"></i> إلى أين؟</span>
+            <span><i class="ph-light ph-map-pin"></i> إلى أين؟</span>
             <input type="search" id="sQuery" placeholder="وادي شاب، مسقط، غوص…">
             <div class="suggest" id="suggest" role="listbox"></div>
           </label>
           <label class="field">
-            <span><i class="ph ph-calendar-blank"></i> متى؟</span>
+            <span><i class="ph-light ph-calendar-blank"></i> متى؟</span>
             <input type="date" id="sDate">
           </label>
           <div class="field">
-            <span><i class="ph ph-users"></i> الضيوف</span>
-            <div class="mini-step"><button type="button" data-sg="-1" aria-label="أقل"><i class="ph ph-minus"></i></button><b id="sGuests">2</b><button type="button" data-sg="1" aria-label="أكثر"><i class="ph ph-plus"></i></button></div>
+            <span><i class="ph-light ph-users"></i> الضيوف</span>
+            <div class="mini-step"><button type="button" data-sg="-1" aria-label="أقل"><i class="ph-light ph-minus"></i></button><b id="sGuests">2</b><button type="button" data-sg="1" aria-label="أكثر"><i class="ph-light ph-plus"></i></button></div>
           </div>
           <button class="btn btn-sun btn-lg search-go" type="submit">
-            <i class="ph-duotone ph-magnifying-glass wm"></i>
-            <i class="ph ph-magnifying-glass"></i> ابحث
+            
+            <i class="ph-light ph-magnifying-glass"></i> ابحث
           </button>
         </form>
       </div>
@@ -151,10 +148,10 @@
   <!-- ===== شريط الثقة (مثل GetYourGuide) ===== -->
   <section class="trust">
     <div class="trust-row">
-      <div><i class="ph-duotone ph-lightning"></i><b>تأكيد فوري</b><small>تذكرتك على جوالك خلال ثوانٍ</small></div>
-      <div><i class="ph-duotone ph-shield-check"></i><b>إلغاء مجاني</b><small>حتى 24 ساعة قبل الموعد</small></div>
-      <div><i class="ph-duotone ph-wallet"></i><b>احجز الآن وادفع لاحقاً</b><small>ثبّت مكانك بدون دفع مسبق</small></div>
-      <div><i class="ph-duotone ph-seal-check"></i><b>مرشدون معتمدون</b><small>شركاء مرخّصون داخل عُمان</small></div>
+      <div><i class="ph-light ph-lightning"></i><b>تأكيد فوري</b><small>تذكرتك على جوالك خلال ثوانٍ</small></div>
+      <div><i class="ph-light ph-shield-check"></i><b>إلغاء مجاني</b><small>حتى 24 ساعة قبل الموعد</small></div>
+      <div><i class="ph-light ph-wallet"></i><b>احجز الآن وادفع لاحقاً</b><small>ثبّت مكانك بدون دفع مسبق</small></div>
+      <div><i class="ph-light ph-seal-check"></i><b>مرشدون معتمدون</b><small>شركاء مرخّصون داخل عُمان</small></div>
     </div>
     <p class="tip-line" id="tipLine" aria-live="polite"></p>
   </section>
@@ -181,8 +178,8 @@
       </div>
       <div class="head-tools">
         <div class="seg" role="tablist" aria-label="طريقة العرض">
-          <button class="on" data-view="grid"><i class="ph ph-squares-four"></i> شبكة</button>
-          <button data-view="map"><i class="ph ph-map-trifold"></i> خريطة</button>
+          <button class="on" data-view="grid"><i class="ph-light ph-squares-four"></i> شبكة</button>
+          <button data-view="map"><i class="ph-light ph-map-trifold"></i> خريطة</button>
         </div>
       </div>
     </div>
@@ -190,8 +187,8 @@
     <div class="filterbar" id="filterbar">
       <div class="chips" id="chips"></div>
       <div class="filter-actions">
-        <button class="btn btn-outline" id="filterBtn"><i class="ph ph-sliders-horizontal"></i> الفلاتر <span class="badge-count static" id="filterCount" hidden>0</span></button>
-        <label class="sort"><i class="ph ph-arrows-down-up"></i>
+        <button class="btn btn-outline" id="filterBtn"><i class="ph-light ph-sliders-horizontal"></i> الفلاتر <span class="badge-count static" id="filterCount" hidden>0</span></button>
+        <label class="sort"><i class="ph-light ph-arrows-down-up"></i>
           <select id="sortBy" aria-label="ترتيب">
             <option value="popular">الأكثر شعبية</option>
             <option value="rating">الأعلى تقييماً</option>
@@ -253,7 +250,7 @@
       </div>
     </div>
     <div class="trail-tools">
-      <label class="tsearch"><i class="ph ph-magnifying-glass"></i><input type="search" id="trailSearch" placeholder="ابحث: وادي، جبل، W6…"></label>
+      <label class="tsearch"><i class="ph-light ph-magnifying-glass"></i><input type="search" id="trailSearch" placeholder="ابحث: وادي، جبل، W6…"></label>
       <div class="seg" id="diffFilter">
         <button data-d="" class="on">الكل</button>
         <button data-d="سهل">سهل</button>
@@ -270,7 +267,6 @@
     <div class="caustics" aria-hidden="true"></div>
     <div class="passport">
       <div class="passport-cover">
-        <i class="ph-duotone ph-compass cover-wm" aria-hidden="true"></i>
         <p class="eyebrow light">جواز المستكشف</p>
         <h2 id="levelName">مستكشف جديد</h2>
         <div class="points"><b id="points">0</b> نقطة</div>
@@ -287,7 +283,7 @@
         <div class="levels" id="levels"></div>
         <h3>الأختام والشارات</h3>
         <div class="badges" id="badges"></div>
-        <div class="challenge"><i class="ph-duotone ph-flag-banner"></i><div><b>تحدي الشهر</b> احجز رحلة تخييم ورحلة هايكنج قبل نهاية الشهر واحصل على 150 نقطة إضافية.</div></div>
+        <div class="challenge"><i class="ph-light ph-flag-banner"></i><div><b>تحدي الشهر</b> احجز رحلة تخييم ورحلة هايكنج قبل نهاية الشهر واحصل على 150 نقطة إضافية.</div></div>
       </div>
     </div>
   </section>
@@ -310,7 +306,7 @@
       <div>
         <a href="#home" class="brand"><span class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg></span><span class="brand-text"><b>MAZAR OMAN</b><small>تجارب داخل سلطنة عُمان</small></span></a>
         <p>منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط: تخييم، غوص، هايكنج، متاحف وفعاليات.</p>
-        <p class="sos"><i class="ph-duotone ph-warning"></i> الطوارئ في عُمان: <b dir="ltr">9999</b></p>
+        <p class="sos"><i class="ph-light ph-warning"></i> الطوارئ في عُمان: <b dir="ltr">9999</b></p>
       </div>
       <div><h4>استكشف</h4><a href="#experiences">التجارب</a><a href="#routes">المسارات</a><a href="#trails">دليل الهايكنج</a><a href="#season">الموسم الآن</a><a href="x/" data-pages>دليل كل التجارب</a></div>
       <div><h4>حسابي</h4><a href="#" data-drawer="bookings">حجوزاتي</a><a href="#" data-drawer="favs">المفضلة</a><a href="#" data-account>حسابي / تسجيل الدخول</a><a href="#passport">جواز المستكشف</a></div>
@@ -321,11 +317,11 @@
 
   <!-- شريط التبويب السفلي للجوال -->
   <nav class="tabbar" aria-label="التنقل">
-    <a href="#experiences"><i class="ph-duotone ph-compass"></i>استكشف</a>
-    <button data-tab="map"><i class="ph-duotone ph-map-trifold"></i>الخريطة</button>
-    <button data-drawer="favs"><i class="ph-duotone ph-heart"></i>المفضلة</button>
-    <button data-drawer="bookings"><i class="ph-duotone ph-ticket"></i>حجوزاتي</button>
-    <button data-account><i class="ph-duotone ph-user-circle"></i>حسابي</button>
+    <a href="#experiences"><i class="ph-light ph-compass"></i>استكشف</a>
+    <button data-tab="map"><i class="ph-light ph-map-trifold"></i>الخريطة</button>
+    <button data-drawer="favs"><i class="ph-light ph-heart"></i>المفضلة</button>
+    <button data-drawer="bookings"><i class="ph-light ph-ticket"></i>حجوزاتي</button>
+    <button data-account><i class="ph-light ph-user-circle"></i>حسابي</button>
   </nav>
 
   <!-- صفحة التجربة / الدفع -->
@@ -338,21 +334,21 @@
   <aside class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-backdrop" data-close></div>
     <div class="drawer-panel">
-      <div class="drawer-head"><button class="back-btn" data-back aria-label="رجوع"><i class="ph-bold ph-arrow-right"></i><span>رجوع</span></button><h3><svg class="cp-logo sm" viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg><span id="drawerTitle"></span></h3><button class="icon-btn soft" data-close aria-label="إغلاق والعودة للرئيسية"><i class="ph ph-x"></i></button></div>
+      <div class="drawer-head"><button class="back-btn" data-back aria-label="رجوع"><i class="ph-light ph-arrow-right"></i><span>رجوع</span></button><h3><svg class="cp-logo sm" viewBox="0 0 64 64" aria-hidden="true"><use href="#compassLogo"/></svg><span id="drawerTitle"></span></h3><button class="icon-btn soft" data-close aria-label="إغلاق والعودة للرئيسية"><i class="ph-light ph-x"></i></button></div>
       <div class="drawer-body" id="drawerBody"></div>
       <div class="drawer-foot" id="drawerFoot"></div>
     </div>
   </aside>
 
-  <button class="to-top" id="toTop" aria-label="العودة إلى أعلى الصفحة" hidden><i class="ph-bold ph-arrow-up"></i></button>
+  <button class="to-top" id="toTop" aria-label="العودة إلى أعلى الصفحة" hidden><i class="ph-light ph-arrow-up"></i></button>
   <div class="toast" id="toast" role="status"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="config.js?v=11"></script>
   <script src="appcheck.js?v=1"></script>
-  <script src="credits.js?v=7"></script>
-  <script src="data.js?v=10"></script>
-  <script src="app.js?v=19"></script>
+  <script src="credits.js?v=8"></script>
+  <script src="data.js?v=11"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
