@@ -10,7 +10,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
+  const ic = (n, v, line) => icon3d(n, v, line); // ثلاثية الأبعاد للمعرّفات، خطّية للتحكم (data.js)
   const L10N = window.EOM_I18N || { en: false, locale: 'ar-OM-u-nu-latn' };
   const LOC = L10N.locale;
   L10N.applyData?.();
@@ -434,7 +434,7 @@
         <button class="bp-item ${x.type}" data-open="${esc(x.id)}">${ic(x.type === 'new' ? 'calendar-plus' : 'x-circle', 'ph-duotone')}
           <span><b>${x.type === 'new' ? 'حجز جديد' : 'ألغى حجزه'}: ${esc(x.name)}</b><small>${esc(x.exp)} · ${nice(x.date, { day: 'numeric', month: 'short' })} <span dir="ltr">${esc(x.time)}</span> · ${x.guests} ضيف</small></span>
           <em>${ago(x.at)}</em></button>`).join('') : `<p class="bp-empty">${ic('check-circle', 'ph-duotone')} لا توجد تنبيهات جديدة</p>`}</div>
-      <label class="bp-sound"><input type="checkbox" data-sound ${N.sound ? 'checked' : ''}> ${ic(N.sound ? 'speaker-high' : 'speaker-slash')} صوت التنبيه</label>`;
+      <label class="bp-sound"><input type="checkbox" data-sound ${N.sound ? 'checked' : ''}> ${ic(N.sound ? 'speaker-high' : 'speaker-slash', null, true)} صوت التنبيه</label>`;
   }
   function toggleBell(open) {
     const pop = $('#bellPop'); if (!pop) return;
@@ -596,7 +596,7 @@
     </section>`;
   }
   function expCard(x, admin) {
-    const btn = (attr, icon, t, cls = 'ghost') => `<button class="btn ${cls} sm" ${attr}>${ic(icon)} ${t}</button>`;
+    const btn = (attr, icon, t, cls = 'ghost') => `<button class="btn ${cls} sm" ${attr}>${ic(icon, null, true)} ${t}</button>`;
     let acts = '';
     if (admin) {
       if (x.status === 'pending') acts = btn(`data-decide="exp|${x.id}|published"`, 'check', 'نشر على الموقع', 'sun') + btn(`data-decide="exp|${x.id}|rejected"`, 'x', 'رفض مع ملاحظة');

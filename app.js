@@ -21,7 +21,7 @@
     `<img src="${src(key, true)}"${local(key) ? ` srcset="${src(key, true)} 640w, ${src(key)} 1600w" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.removeAttribute('srcset');this.src='${src(fb || 'hero', true)}'}">`;
   const thumb = k => `<img class="cthumb" src="${src(k, true)}" alt="" loading="lazy" decoding="async">`;
   // أيقونات خطّية رفيعة موحّدة؛ التعبئة للنجوم والقلب فقط
-  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
+  const ic = (n, v, line) => icon3d(n, v, line); // ثلاثية الأبعاد للمعرّفات، خطّية للتحكم (data.js)
   const wm = () => '';
   const byId = id => EXPERIENCES.find(e => e.id === id) || PSEEN[id];
   const catName = id => CATEGORIES.find(c => c.id === id)?.name || '';
@@ -1049,7 +1049,7 @@
           ${login ? '' : `<div class="f"><label for="authName">الاسم الكامل</label><input class="inp" id="authName" autocomplete="name" value="${esc(f.name)}" placeholder="مثال: سالم البلوشي">${err('name')}</div>`}
           ${phone ? `<div class="f"><label for="authPhone">رقم الجوال</label><div class="phone"><span>+968</span><input class="inp" id="authPhone" inputmode="tel" autocomplete="tel-national" maxlength="8" dir="ltr" placeholder="9XXXXXXX" value="${esc(f.phone)}"></div>${err('phone')}</div>`
             : `<div class="f"><label for="authEmail">البريد الإلكتروني</label><input class="inp" id="authEmail" type="email" autocomplete="email" dir="ltr" value="${esc(f.email)}">${err('email')}</div>
-               <div class="f"><label for="authPass">كلمة المرور</label><div class="pass"><input class="inp" id="authPass" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" dir="ltr" value="${esc(f.pass)}"><button type="button" class="icon-btn soft" data-pass-toggle aria-label="إظهار كلمة المرور">${ic('eye')}</button></div>${err('pass')}
+               <div class="f"><label for="authPass">كلمة المرور</label><div class="pass"><input class="inp" id="authPass" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" dir="ltr" value="${esc(f.pass)}"><button type="button" class="icon-btn soft" data-pass-toggle aria-label="إظهار كلمة المرور">${ic('eye', null, true)}</button></div>${err('pass')}
                ${login ? `<button type="button" class="linkbtn" data-forgot>نسيت كلمة المرور؟</button>` : `<small class="hint">8 أحرف على الأقل، وتحتوي على حروف وأرقام</small>`}</div>`}
           ${err('form')}
           <button class="btn btn-sun btn-lg btn-block" type="submit">${wm('compass')}${phone ? `${ic('chat-circle-dots')} أرسل رمز التحقق` : login ? `${ic('sign-in')} تسجيل الدخول` : `${ic('user-plus')} إنشاء الحساب`}</button>
@@ -1547,7 +1547,7 @@
 
   function renderAccountBtn() {
     const u = me(), li = levelIdx(points());
-    $('#passportBtn').innerHTML = `${u ? (u.picture ? avatarHtml(u) : `<b class="ini">${esc(initial(u))}</b>`) : ic('user', 'ph-duotone')}<span id="avatarLvl">${li + 1}</span>`;
+    $('#passportBtn').innerHTML = `${u ? (u.picture ? avatarHtml(u) : `<b class="ini">${esc(initial(u))}</b>`) : ic('user', null, true)}<span id="avatarLvl">${li + 1}</span>`;
     $('#passportBtn').setAttribute('aria-label', u ? `حسابي: ${u.name}` : 'تسجيل الدخول');
     $('#passportBtn').classList.toggle('in', !!u);
   }
@@ -1579,10 +1579,11 @@
         : `<div class="empty-d">${ic('heart', 'ph-duotone')}<h3>قائمة المفضلة فارغة</h3><p>اضغط على القلب في أي تجربة لحفظها هنا.</p></div>`;
     } else if (mode === 'credits') {
       $('#drawerTitle').textContent = 'حقوق الصور';
-      body.innerHTML = `<p style="color:var(--ink-2)">صور من Wikimedia Commons منشورة بتراخيص حرّة. شكراً للمصوّرين:</p>` +
+      body.innerHTML = `<p style="color:var(--ink-2)">صور من Wikimedia Commons و Unsplash منشورة بتراخيص حرّة. شكراً للمصوّرين:</p>` +
         Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => c.page).map(c => `<div class="credit-row"><a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title.replace('File:', ''))}</a><br>${esc(c.artist || '—')} · ${esc(c.license)}</div>`).join('') +
         `<h4 style="margin:20px 0 6px;color:var(--deep)">صور أضافها صاحب المنصة</h4><div class="notice">${ic('info', 'ph-duotone')}<span>يجب التأكد من حقوق استخدام هذه الصور قبل إطلاق المنصة للعامة.</span></div>` +
-        Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => !c.page).map(c => `<div class="credit-row">${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}</div>`).join('');
+        Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => !c.page).map(c => `<div class="credit-row">${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}</div>`).join('') +
+        `<h4 style="margin:20px 0 6px;color:var(--head)">الأيقونات</h4><div class="credit-row"><a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Microsoft Fluent Emoji (3D)</a><br>Microsoft Corporation · MIT License</div><div class="credit-row"><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a><br>Phosphor Icons · MIT License</div>`;
     } else if (mode === 'about') {
       $('#drawerTitle').textContent = 'عن المنصة';
       body.innerHTML = `<p><b>MAZAR OMAN</b> منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط.</p><p style="color:var(--ink-2)">مستوحاة من أفضل الممارسات في منصات التجارب العالمية: البحث الذكي، عرض الخريطة، الباقات والإضافات، الدفع اللاحق، التذاكر الرقمية، وبرنامج الولاء.</p><div class="notice">${ic('info', 'ph-duotone')}<span>هذا نموذج تفاعلي. الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية، ولا يتم أي دفع فعلي.</span></div>`;
@@ -1740,7 +1741,7 @@
       const amt = t.closest('[data-auth-method]');
       if (amt) { const v = authView(); v.method = amt.dataset.authMethod; v.err = {}; renderAuth(v); return; }
       const pt = t.closest('[data-pass-toggle]');
-      if (pt) { const i = $('#authPass'); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; pt.innerHTML = ic(vis ? 'eye-slash' : 'eye'); pt.setAttribute('aria-label', vis ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); return; }
+      if (pt) { const i = $('#authPass'); const vis = i.type === 'password'; i.type = vis ? 'text' : 'password'; pt.innerHTML = ic(vis ? 'eye-slash' : 'eye', null, true); pt.setAttribute('aria-label', vis ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); return; }
       if (t.closest('[data-forgot]')) { const v = authView();
         if (CLOUD) {
           const em = (v.f.email || '').trim().toLowerCase();
@@ -1911,7 +1912,7 @@
   /* ---------- البدء ---------- */
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
-  bind(); refresh(); tipOfDay(); cloudResume();
+  bind(); refresh(); tipOfDay(); cloudResume(); upgradeIcons3d();
   /* ظهور ناعم للأقسام وعناوينها عند التمرير */
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });

@@ -254,6 +254,38 @@ const BADGES = [
 /* ============ إضافات مستوحاة من المنصات العالمية ============ */
 
 /* أيقونات Phosphor لكل نوع خدمة */
+/* أيقونات ثلاثية الأبعاد شبه واقعية (Microsoft Fluent Emoji 3D، رخصة MIT) لكل أيقونة "معرّف".
+   المفتاح: اسم أيقونة Phosphor، والقيمة: ملف assets/icons/3d/<قيمة>.webp (يولّدها tools/fetch-3d-icons.js).
+   أزرار التحكم الصغيرة (أسهم، إغلاق، زائد/ناقص، تعديل، حذف) والنجوم والقلب تبقى خطّية لأنها تتغيّر بالحالة. */
+const ICON_3D = {
+  'person-simple-hike': 'hiking-boot', mountains: 'mountain', plant: 'seedling', tent: 'tent', campfire: 'camping', fire: 'fire',
+  'person-simple-swim': 'tropical-fish', fish: 'tropical-fish', 'swimming-pool': 'swimmer', drop: 'droplet', sailboat: 'sailboat',
+  bank: 'museum', ticket: 'tickets', compass: 'compass', 'map-pin': 'pin', 'map-trifold': 'map', path: 'footprints', ruler: 'ruler',
+  'calendar-blank': 'calendar', 'calendar-dots': 'calendar', 'calendar-plus': 'calendar-day', 'calendar-x': 'calendar-day',
+  clock: 'timer', 'clock-countdown': 'hourglass', hourglass: 'hourglass-done', backpack: 'backpack', binoculars: 'telescope',
+  jeep: 'suv', 'car-profile': 'car', coins: 'coin', 'credit-card': 'credit-card', wallet: 'purse', 'hand-coins': 'money-bag',
+  receipt: 'receipt', scroll: 'scroll', sparkle: 'sparkles', warning: 'warning', 'warning-circle': 'warning',
+  bell: 'bell', 'bell-ringing': 'bell', 'bell-slash': 'bell-off', 'shield-check': 'shield', lock: 'locked', 'lock-simple': 'locked',
+  'lock-open': 'unlocked', password: 'key', sun: 'sun', 'moon-stars': 'night', baby: 'baby', users: 'people', user: 'person',
+  'user-circle': 'person', 'user-plus': 'person', 'user-check': 'id-card', 'user-circle-check': 'id-card', pill: 'pill',
+  medal: 'medal', crown: 'crown', 'flag-banner': 'flag', lightbulb: 'bulb', lightning: 'voltage', camera: 'camera',
+  image: 'picture', images: 'picture', 'envelope-simple': 'envelope', phone: 'phone', 'device-mobile': 'mobile', headset: 'headphone',
+  'chat-circle-dots': 'speech', 'chat-text': 'speech', 'hand-waving': 'waving-hand', 'chart-bar': 'bar-chart', gauge: 'chart-up',
+  storefront: 'store', tag: 'label', 'seal-check': 'check', 'check-circle': 'check', 'x-circle': 'cross', prohibit: 'prohibited',
+  info: 'info', question: 'question', eye: 'eye', 'floppy-disk': 'floppy', 'file-csv': 'page', broadcast: 'satellite',
+  translate: 'globe', 'speaker-slash': 'muted', 'list-checks': 'clipboard',
+};
+/* عنصر الأيقونة: ثلاثي الأبعاد إن وُجد له رسم، وإلا خطّي. line=true يفرض الخطّي (لأزرار التحكم). */
+const icon3d = (n, v, line) => ICON_3D[n] && !line && v !== 'ph-fill'
+  ? `<i class="ph-3d ph-${n}" aria-hidden="true" style="--i3d:url('assets/icons/3d/${ICON_3D[n]}.webp')"></i>`
+  : `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
+/* تحويل الأيقونات الثابتة في HTML إلى ثلاثية الأبعاد، خارج أزرار التحكم والشرائط */
+const upgradeIcons3d = (root = document) => root.querySelectorAll('i.ph-light').forEach(el => {
+  const n = [...el.classList].find(c => c.startsWith('ph-') && c !== 'ph-light')?.slice(3);
+  if (!n || !ICON_3D[n] || el.closest('.topbar, .tabbar, .icon-btn, .mini-search, .tsearch, .field, .filterbar, .seg, .sort, .stepper, .theme-btn')) return;
+  el.className = 'ph-3d ph-' + n; el.style.setProperty('--i3d', `url('assets/icons/3d/${ICON_3D[n]}.webp')`);
+});
+
 const CAT_ICON = { all: 'compass', camping: 'tent', diving: 'person-simple-swim', cruises: 'sailboat', hiking: 'person-simple-hike', museums: 'bank', events: 'ticket' };
 const CAT_WM = {}; // لم تعد مستخدمة: الأقسام بصور حقيقية
 /* صورة كل قسم (صور حقيقية مرخّصة، انظر credits.js)، وهي أيضاً الصورة الافتراضية لتجارب المزوّدين */

@@ -157,7 +157,7 @@
     'لا تملك صلاحية إدارة مواعيد هذه التجربة': "You don't have permission to manage this experience's times", 'تعذّر الحفظ، تحقق من الاتصال وحاول مرة أخرى': "Couldn't save. Check your connection and try again",
     'لا توجد تجارب منشورة لإدارة مواعيدها': 'No published experiences to manage', 'التجربة': 'Experience',
     'دليل كل التجارب': 'All experiences guide', 'نُسخ رابط التجربة للمشاركة': 'Experience link copied for sharing',
-    'الوضع الليلي أو النهاري': 'Day / night mode', 'رحلات بحرية': 'Sea trips', 'قوارب وخلجان': 'Boats and coves', 'إلغاء متأخر': 'Late cancellation', 'إلغاء متأخر، اضغط للتأكيد': 'Late cancellation, tap to confirm', 'بدأت الرحلة': 'Trip started', '(متأخر)': '(late)',
+    'الوضع الليلي أو النهاري': 'Day / night mode', 'رحلات بحرية': 'Sea trips', 'قوارب وخلجان': 'Boats and coves', 'الأيقونات': 'Icons', 'صور من Wikimedia Commons و Unsplash منشورة بتراخيص حرّة. شكراً للمصوّرين:': 'Photos from Wikimedia Commons and Unsplash under free licences. Thanks to the photographers:', 'إلغاء متأخر': 'Late cancellation', 'إلغاء متأخر، اضغط للتأكيد': 'Late cancellation, tap to confirm', 'بدأت الرحلة': 'Trip started', '(متأخر)': '(late)',
     'أقل من 24 ساعة على الموعد: الإلغاء الآن «متأخر» وفق': 'Less than 24 hours to go: cancelling now counts as late under',
     'أُلغي الحجز (إلغاء متأخر). لم يُخصم أي مبلغ': 'Booking cancelled (late cancellation). Nothing was charged',
     'بدأت الرحلة، لا يمكن إلغاء الحجز الآن': 'The trip has started, so the booking can no longer be cancelled',
