@@ -345,6 +345,8 @@ i.ph, i.ph-duotone, i.ph-fill { line-height: 1; }
 .trails { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; }
 .trail { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--card); box-shadow: var(--sh-1); animation: fadeUp .4s var(--ease) both; }
 .trail .t-ico { grid-row: span 2; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; }
+.trail .t-ph { grid-row: span 2; width: 58px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--foam); box-shadow: 0 6px 14px -8px rgba(6, 42, 51, .6), 0 0 0 1px var(--line); }
+.trail .t-meta i { color: var(--gold); font-size: 1rem; }
 .trail b { font: 600 .95rem var(--ff-h); color: var(--head); }
 .trail .t-meta { display: flex; gap: 10px; color: var(--ink-2); font-size: .8rem; flex-wrap: wrap; align-items: center; }
 .trail .t-meta span { display: flex; align-items: center; gap: 4px; }

@@ -10,7 +10,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ic = (n, v, line) => icon3d(n, v, line); // ثلاثية الأبعاد للمعرّفات، خطّية للتحكم (data.js)
+  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
   const L10N = window.EOM_I18N || { en: false, locale: 'ar-OM-u-nu-latn' };
   const LOC = L10N.locale;
   L10N.applyData?.();

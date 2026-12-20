@@ -21,7 +21,8 @@
     `<img src="${src(key, true)}"${local(key) ? ` srcset="${src(key, true)} 640w, ${src(key)} 1600w" sizes="${sizes}"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async" ${extra} onerror="if(!this.dataset.f){this.dataset.f=1;this.removeAttribute('srcset');this.src='${src(fb || 'hero', true)}'}">`;
   const thumb = k => `<img class="cthumb" src="${src(k, true)}" alt="" loading="lazy" decoding="async">`;
   // أيقونات خطّية رفيعة موحّدة؛ التعبئة للنجوم والقلب فقط
-  const ic = (n, v, line) => icon3d(n, v, line); // ثلاثية الأبعاد للمعرّفات، خطّية للتحكم (data.js)
+  // أيقونات خطّية رفيعة موحّدة؛ التعبئة للنجوم والقلب فقط
+  const ic = (n, v) => `<i class="${v === 'ph-fill' && /^(star|heart)/.test(n) ? 'ph-fill' : 'ph-light'} ph-${n}" aria-hidden="true"></i>`;
   const wm = () => '';
   const byId = id => EXPERIENCES.find(e => e.id === id) || PSEEN[id];
   const catName = id => CATEGORIES.find(c => c.id === id)?.name || '';
@@ -272,7 +273,7 @@
     let h = '';
     if (exps.length) h += `<div class="s-head">تجارب</div>` + exps.map(e => `<button type="button" data-open="${e.id}"><span class="s-ico">${img(e.img, e.fb, '')}</span><span><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small></span></button>`).join('');
     if (regions.length) h += `<div class="s-head">محافظات</div>` + regions.map(r => `<button type="button" data-region="${esc(r)}"><span class="s-ico">${ic('map-pin', 'ph-duotone')}</span><span><b>${esc(r)}</b><small>كل التجارب في ${esc(r)}</small></span></button>`).join('');
-    if (trails.length) h += `<div class="s-head">مسارات هايكنج</div>` + trails.map(([n, g]) => `<button type="button" data-trail="${esc(n)}"><span class="s-ico">${ic('path', 'ph-duotone')}</span><span><b>${esc(n)}</b><small>${esc(g)}</small></span></button>`).join('');
+    if (trails.length) h += `<div class="s-head">مسارات هايكنج</div>` + trails.map(([n, g]) => `<button type="button" data-trail="${esc(n)}"><span class="s-ico"><img src="${src(trailImg(n, g), true)}" alt="" loading="lazy"></span><span><b>${esc(n)}</b><small>${esc(g)}</small></span></button>`).join('');
     box.innerHTML = h || `<div class="s-head">لا نتائج لـ "${esc(q)}"</div>`;
     box.classList.add('open'); sugIdx = -1;
   }
@@ -474,7 +475,7 @@
     const rows = (ui.gov === 'الكل' ? govs : [ui.gov]).flatMap(g => rowsOf(g).map(r => [...r, g]));
     $('#trailsWrap').innerHTML = rows.length ? rows.map(([n, km, d, g], i) => `
       <div class="trail" style="animation-delay:${Math.min(i, 12) * 25}ms">${wm(diffIco(d))}
-        <span class="t-ico ${diffCls(d)}">${ic(diffIco(d), 'ph-duotone')}</span>
+        <img class="t-ph" src="${src(trailImg(n, g), true)}" alt="" loading="lazy" decoding="async">
         <b>${esc(n)}</b>
         <button class="btn btn-outline btn-sm guide-btn" data-guide="${esc(n)}">${ic('user-circle-check')} مرشد</button>
         <div class="t-meta"><span>${ic('map-pin')} ${g}</span><span>${ic('ruler')} ${km}</span><span class="diff ${diffCls(d)}">${d}</span></div>
@@ -1583,7 +1584,7 @@
         Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => c.page).map(c => `<div class="credit-row"><a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title.replace('File:', ''))}</a><br>${esc(c.artist || '—')} · ${esc(c.license)}</div>`).join('') +
         `<h4 style="margin:20px 0 6px;color:var(--deep)">صور أضافها صاحب المنصة</h4><div class="notice">${ic('info', 'ph-duotone')}<span>يجب التأكد من حقوق استخدام هذه الصور قبل إطلاق المنصة للعامة.</span></div>` +
         Object.values(typeof PHOTO_CREDITS !== 'undefined' ? PHOTO_CREDITS : {}).filter(c => !c.page).map(c => `<div class="credit-row">${esc(c.title)}${c.artist ? ` · ${esc(c.artist)}` : ''}</div>`).join('') +
-        `<h4 style="margin:20px 0 6px;color:var(--head)">الأيقونات</h4><div class="credit-row"><a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Microsoft Fluent Emoji (3D)</a><br>Microsoft Corporation · MIT License</div><div class="credit-row"><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a><br>Phosphor Icons · MIT License</div>`;
+        `<h4 style="margin:20px 0 6px;color:var(--head)">الأيقونات</h4><div class="credit-row"><a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a><br>Phosphor Icons · MIT License</div>`;
     } else if (mode === 'about') {
       $('#drawerTitle').textContent = 'عن المنصة';
       body.innerHTML = `<p><b>MAZAR OMAN</b> منصة لحجز التجارب السياحية داخل سلطنة عُمان فقط.</p><p style="color:var(--ink-2)">مستوحاة من أفضل الممارسات في منصات التجارب العالمية: البحث الذكي، عرض الخريطة، الباقات والإضافات، الدفع اللاحق، التذاكر الرقمية، وبرنامج الولاء.</p><div class="notice">${ic('info', 'ph-duotone')}<span>هذا نموذج تفاعلي. الأسعار والمواعيد والمقاعد والتقييمات أمثلة تجريبية، ولا يتم أي دفع فعلي.</span></div>`;
@@ -1912,7 +1913,7 @@
   /* ---------- البدء ---------- */
   initHero(); renderServices(); renderChips(); renderRoutes(); renderTrails();
   $('#faqMain').innerHTML = faqHTML(FAQ_MAIN);
-  bind(); refresh(); tipOfDay(); cloudResume(); upgradeIcons3d();
+  bind(); refresh(); tipOfDay(); cloudResume();
   /* ظهور ناعم للأقسام وعناوينها عند التمرير */
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
