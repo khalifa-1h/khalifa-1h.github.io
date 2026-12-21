@@ -294,6 +294,8 @@ i.ph, i.ph-duotone, i.ph-fill { line-height: 1; }
 .mini b { display: block; font: 600 1.05rem var(--ff-h); }
 .mini small { opacity: .85; }
 .mini .tagx { position: absolute; z-index: 2; top: 12px; inset-inline-start: 12px; padding: 3px 10px; border-radius: 99px; font: 600 .74rem var(--ff-h); background: var(--ok); }
+.mini-none { background: radial-gradient(circle at 30% 20%, var(--sea), var(--sea-bg) 60%, var(--deep)); }
+.mini-mark { position: absolute; inset: 0 0 30% 0; display: grid; place-items: center; font-size: 3.2rem; color: var(--gold-2); opacity: .9; }
 
 /* ================= الموسم ================= */
 .season { background: linear-gradient(180deg, var(--sand-2), var(--bg)); overflow: hidden; }
@@ -347,6 +349,7 @@ i.ph, i.ph-duotone, i.ph-fill { line-height: 1; }
 .trail .t-ico { grid-row: span 2; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; }
 .trail .t-ph { grid-row: span 2; width: 58px; height: 58px; border-radius: 14px; object-fit: cover; background: var(--foam); box-shadow: 0 6px 14px -8px rgba(6, 42, 51, .6), 0 0 0 1px var(--line); }
 .trail .t-meta i { color: var(--gold); font-size: 1rem; }
+.trail .t-none { display: grid; place-items: center; font: 600 1.45rem var(--ff-h); box-shadow: inset 0 0 0 1px rgba(184, 145, 63, .35); }
 .trail b { font: 600 .95rem var(--ff-h); color: var(--head); }
 .trail .t-meta { display: flex; gap: 10px; color: var(--ink-2); font-size: .8rem; flex-wrap: wrap; align-items: center; }
 .trail .t-meta span { display: flex; align-items: center; gap: 4px; }

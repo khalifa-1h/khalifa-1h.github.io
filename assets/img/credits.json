@@ -154,5 +154,419 @@
     "page": "https://unsplash.com/photos/white-boat-on-body-of-water-near-mountain-during-daytime-86yYTDJk5FY",
     "artist": "Julius Yls",
     "license": "Unsplash License"
+  },
+  "t-sidab": {
+    "title": "File:Marina Bandar al Rowdha, Sidab.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Marina_Bandar_al_Rowdha,_Sidab.jpg",
+    "artist": "Karananand2",
+    "license": "CC0"
+  },
+  "t-riyam": {
+    "title": "File:Riyam Park in Muttrah 2019-11-30.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Riyam_Park_in_Muttrah_2019-11-30.jpg",
+    "artist": "Alexey Komarov",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-bawshar": {
+    "title": "File:Mountains in Baushar - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mountains_in_Baushar_-_panoramio.jpg",
+    "artist": "Faheem Ali al Marhoo…",
+    "license": "CC BY 3.0"
+  },
+  "t-qantab": {
+    "title": "File:Qantab and Qantab Beach (31144173757).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Qantab_and_Qantab_Beach_(31144173757).jpg",
+    "artist": "Allan Henderson",
+    "license": "CC BY 2.0"
+  },
+  "t-khayran": {
+    "title": "File:Bandar Khayran, Muscat, Sultanate of Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bandar_Khayran,_Muscat,_Sultanate_of_Oman.jpg",
+    "artist": "Erfan.arafat",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-yiti": {
+    "title": "File:Beach peace Yiti.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Beach_peace_Yiti.jpg",
+    "artist": "Poojaryroshan",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-fanja": {
+    "title": "File:Dunst Oman scan0129.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dunst_Oman_scan0129.jpg",
+    "artist": "Bernhard Dunst",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-shams-balcony": {
+    "title": "File:Sap Bani Khamis (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sap_Bani_Khamis_(3).jpg",
+    "artist": "Ji-Elle",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-shams-summit": {
+    "title": "File:Peak of Jebel Shams.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Peak_of_Jebel_Shams.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-three-villages": {
+    "title": "File:Al Ain, Jabel Akhdar, Oman 2024 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Al_Ain,_Jabel_Akhdar,_Oman_2024_2.jpg",
+    "artist": "dconvertini",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-bani-habib": {
+    "title": "File:Jebel Akhdar – old village of Wadi Bani Habib.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jebel_Akhdar_%E2%80%93_old_village_of_Wadi_Bani_Habib.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-misfat": {
+    "title": "File:Misfat al Abriyyin, Oman - 2024 4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Misfat_al_Abriyyin,_Oman_-_2024_4.jpg",
+    "artist": "dconvertini",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-akhdar": {
+    "title": "File:Jebel Akhdar view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jebel_Akhdar_view.jpg",
+    "artist": "Philipp Weigell",
+    "license": "CC BY 3.0"
+  },
+  "t-damm": {
+    "title": "File:Water flows in Wadi Dam, where the picturesque nature and mountains are located.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_flows_in_Wadi_Dam,_where_the_picturesque_nature_and_mountains_are_located.jpg",
+    "artist": "Andrgas",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-tanuf": {
+    "title": "File:Wadi Tanuf (8729067583).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Tanuf_(8729067583).jpg",
+    "artist": "Francisco Anzola",
+    "license": "CC BY 2.0"
+  },
+  "t-nakhar": {
+    "title": "File:Wadi Nakhar 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Nakhar_3.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-birkat-mouz": {
+    "title": "File:Birkat al-Mawz (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Birkat_al-Mawz_(1).jpg",
+    "artist": "Andries Oudshoorn",
+    "license": "CC BY-SA 2.0"
+  },
+  "t-hamra": {
+    "title": "File:Al Hamra Oman 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Al_Hamra_Oman_1.jpg",
+    "artist": "Albinfo",
+    "license": "CC BY 4.0"
+  },
+  "t-wakan": {
+    "title": "File:Wakan village sunrise.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wakan_village_sunrise.jpg",
+    "artist": "Muiad123",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-balad-sayt": {
+    "title": "File:Bilad Sayt 4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bilad_Sayt_4.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-sharaf-alamayn": {
+    "title": "File:010-Oman-SunsetSharafAlAlamayn.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:010-Oman-SunsetSharafAlAlamayn.jpg",
+    "artist": "Bruno Befreetv",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-bani-awf": {
+    "title": "File:Wadi Bani Awf 1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Bani_Awf_1.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-snake": {
+    "title": "File:Snake Canyon (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Snake_Canyon_(1).jpg",
+    "artist": "Ji-Elle",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-thowarah": {
+    "title": "File:04 Nakhal Ain Tavara (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:04_Nakhal_Ain_Tavara_(2).jpg",
+    "artist": "Ljuba brank",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-nakhal": {
+    "title": "File:Nakhal Fort (2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Nakhal_Fort_(2).jpg",
+    "artist": "Andries Oudshoorn",
+    "license": "CC BY-SA 2.0"
+  },
+  "t-mistal": {
+    "title": "File:Village of Wakan, Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Village_of_Wakan,_Oman.jpg",
+    "artist": "Broc",
+    "license": "CC0"
+  },
+  "t-bani-khalid": {
+    "title": "File:Wadi Bani Khalid RB.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Bani_Khalid_RB.jpg",
+    "artist": "Richard Bartz",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-wahiba": {
+    "title": "File:Desierto de Wahiba, Omán, 2024-08-17, DD 06.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Desierto_de_Wahiba,_Om%C3%A1n,_2024-08-17,_DD_06.jpg",
+    "artist": "Diego Delso",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-bidiyah": {
+    "title": "File:Bedouin camel rider crossing golden dunes in Bidiyah, Oman by Mohammed Al Hajri.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bedouin_camel_rider_crossing_golden_dunes_in_Bidiyah,_Oman_by_Mohammed_Al_Hajri.jpg",
+    "artist": "محمد حمدان الحجري",
+    "license": "CC BY 4.0"
+  },
+  "t-tiwi": {
+    "title": "File:Wadi Tiwi 009.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Tiwi_009.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-e35": {
+    "title": "File:Wadi Bani Khalid East RB.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Bani_Khalid_East_RB.jpg",
+    "artist": "Richard Bartz",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-ras-hadd": {
+    "title": "File:Ras al Hadd.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ras_al_Hadd.jpg",
+    "artist": "Andries Oudshoorn",
+    "license": "CC BY-SA 2.0"
+  },
+  "t-darbat": {
+    "title": "File:Wadi Darbat 5.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Darbat_5.jpg",
+    "artist": "https://www.flickr.com/photos/130649623@N05/",
+    "license": "CC BY-SA 2.0"
+  },
+  "t-hinna": {
+    "title": "File:Baobab Wadi Hinna Dhofar Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Baobab_Wadi_Hinna_Dhofar_Oman.jpg",
+    "artist": "StellarD",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-athum": {
+    "title": "File:Ain Athum Waterfalls (3).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ain_Athum_Waterfalls_(3).jpg",
+    "artist": "Muiad123",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-razat": {
+    "title": "File:OM-salalah-ain-razat-01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:OM-salalah-ain-razat-01.jpg",
+    "artist": "Balou46",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-mirbat": {
+    "title": "File:Mirbat Beach NW.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Mirbat_Beach_NW.jpg",
+    "artist": "James Kerr",
+    "license": "CC BY 2.0"
+  },
+  "t-taqah": {
+    "title": "File:Taqah - Oman (enlarge please) - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Taqah_-_Oman_(enlarge_please)_-_panoramio.jpg",
+    "artist": "patano",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-khor-najd": {
+    "title": "File:Khasab view.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Khasab_view.jpg",
+    "artist": "Alexandermcnabb",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-harim": {
+    "title": "File:Hajar Mountains, Musandam, Oman - panoramio (6).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hajar_Mountains,_Musandam,_Oman_-_panoramio_(6).jpg",
+    "artist": "Toppazz",
+    "license": "CC BY 3.0"
+  },
+  "t-ruus-jibal": {
+    "title": "File:Hajar Mountains, Musandam, Oman - panoramio (5).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Hajar_Mountains,_Musandam,_Oman_-_panoramio_(5).jpg",
+    "artist": "Toppazz",
+    "license": "CC BY 3.0"
+  },
+  "t-dibba": {
+    "title": "File:Dibba 09.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dibba_09.jpg",
+    "artist": "Bjoertvedt",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-misht": {
+    "title": "File:Bat Al Ayn Beehive Tombs UNESCO Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bat_Al_Ayn_Beehive_Tombs_UNESCO_Oman.jpg",
+    "artist": "Esra1993",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-ibri": {
+    "title": "File:Ibri, Oman (2013).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ibri,_Oman_(2013).jpg",
+    "artist": "J. R. Schmid",
+    "license": "CC BY 3.0"
+  },
+  "t-bat": {
+    "title": "File:Jaylah Beehive Tombs Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jaylah_Beehive_Tombs_Oman.jpg",
+    "artist": "Esra1993",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-duqm-beach": {
+    "title": "File:Duqm.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Duqm.jpg",
+    "artist": "B F Gliddiard",
+    "license": "CC BY-SA 2.0"
+  },
+  "g-fahal": {
+    "title": "File:Jazīrat al-Faḩl.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Jaz%C4%ABrat_al-Fa%E1%B8%A9l.jpg",
+    "artist": "Neux-Neux",
+    "license": "CC BY-SA 4.0"
+  },
+  "g-dolphins": {
+    "title": "File:Spinner Dolphin, Gulf of Oman imported from iNaturalist photo 129997190.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Spinner_Dolphin,_Gulf_of_Oman_imported_from_iNaturalist_photo_129997190.jpg",
+    "artist": "no rights reserved",
+    "license": "CC0"
+  },
+  "g-salalah": {
+    "title": "File:Salalah Camels in Khareef season.jpeg",
+    "page": "https://commons.wikimedia.org/wiki/File:Salalah_Camels_in_Khareef_season.jpeg",
+    "artist": "No machine-readable author provided. Abuaadhila assumed (based on copyright clai",
+    "license": "Public domain"
+  },
+  "h-wahiba": {
+    "title": "File:Wahiba Sands 05.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wahiba_Sands_05.jpg",
+    "artist": "albinfo",
+    "license": "CC BY-SA 4.0"
+  },
+  "h-sur": {
+    "title": "File:Oman, Sur, Dhow shipyard.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Oman,_Sur,_Dhow_shipyard.jpg",
+    "artist": "Dr. Thomas Liptak",
+    "license": "CC BY-SA 4.0"
+  },
+  "h-musandam": {
+    "title": "File:Musandam (22392677904).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Musandam_(22392677904).jpg",
+    "artist": "Daniel Jo",
+    "license": "CC BY-SA 2.0"
+  },
+  "r-muscat": {
+    "title": "File:Sultan Qaboos Grand Mosque - Outside.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sultan_Qaboos_Grand_Mosque_-_Outside.jpg",
+    "artist": "Sherenk1",
+    "license": "CC BY-SA 4.0"
+  },
+  "r-sharqiya": {
+    "title": "File:Oman, Sur, Al Ayjah Lighthouse.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Oman,_Sur,_Al_Ayjah_Lighthouse.jpg",
+    "artist": "Dr. Thomas Liptak",
+    "license": "CC BY-SA 4.0"
+  },
+  "r-akhdar": {
+    "title": "File:Step Gardens of Jebel Akhdar - Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Step_Gardens_of_Jebel_Akhdar_-_Oman.jpg",
+    "artist": "Ketan Mehta",
+    "license": "CC BY-SA 3.0"
+  },
+  "a-night": {
+    "title": "File:Desert Camp Resort in Wahiba Sands Bidiya, Oman (53698194805).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Desert_Camp_Resort_in_Wahiba_Sands_Bidiya,_Oman_(53698194805).jpg",
+    "artist": "\"dronepicr\"",
+    "license": "CC BY 2.0"
+  },
+  "t-qalhat": {
+    "title": "File:Bibi Maryam Mausoleum 07.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Bibi_Maryam_Mausoleum_07.jpg",
+    "artist": "Davide Mauro",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-masirah": {
+    "title": "File:Masirah Island.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Masirah_Island.jpg",
+    "artist": "Marlon Cureg",
+    "license": "CC BY 2.0"
+  },
+  "t-samhan": {
+    "title": "File:Dhofar, Jabal Samhan, view point 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dhofar,_Jabal_Samhan,_view_point_01.jpg",
+    "artist": "Francesco Bini",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-shuwaymiyah": {
+    "title": "File:Dunst Oman scan0302 - Wadi Shuwaymiyah.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dunst_Oman_scan0302_-_Wadi_Shuwaymiyah.jpg",
+    "artist": "Bernhard Dunst",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-mughsail": {
+    "title": "File:La spiaggia di Mughsail - est - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:La_spiaggia_di_Mughsail_-_est_-_panoramio.jpg",
+    "artist": "patano",
+    "license": "CC BY-SA 3.0"
+  },
+  "t-bih": {
+    "title": "File:Wadi Al Biyah - Ras Al Khaima Rd - Ras Al-Khaimah - United Arab Emirates - panoramio (1).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Al_Biyah_-_Ras_Al_Khaima_Rd_-_Ras_Al-Khaimah_-_United_Arab_Emirates_-_panoramio_(1).jpg",
+    "artist": "Bin Al Stroker",
+    "license": "CC BY 3.0"
+  },
+  "t-bukha": {
+    "title": "File:BUKHA OMAN 2024.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:BUKHA_OMAN_2024.jpg",
+    "artist": "Sdtrams",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-madrakah": {
+    "title": "File:Dunst Oman scan0245 - Madrakah.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dunst_Oman_scan0245_-_Madrakah.jpg",
+    "artist": "Bernhard Dunst",
+    "license": "CC BY-SA 4.0"
+  },
+  "g-wadishab": {
+    "title": "File:Cristal clear water in Wadi Shab - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cristal_clear_water_in_Wadi_Shab_-_panoramio.jpg",
+    "artist": "Paul IJpelaar",
+    "license": "CC BY 3.0"
+  },
+  "t-bani-kharus": {
+    "title": "File:Wadi Bani Kharous 04.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Bani_Kharous_04.jpg",
+    "artist": "Davide Mauro",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-ibra": {
+    "title": "File:Dunst Oman scan0133 - Ibra.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dunst_Oman_scan0133_-_Ibra.jpg",
+    "artist": "Bernhard Dunst",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-shab": {
+    "title": "File:Wadi Shab, Oman.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Wadi_Shab,_Oman.jpg",
+    "artist": "Uhooep",
+    "license": "CC BY-SA 4.0"
+  },
+  "t-ras-jinz": {
+    "title": "File:Green trurtle at ras al jinz oman.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Green_trurtle_at_ras_al_jinz_oman.JPG",
+    "artist": "F igy",
+    "license": "CC BY 3.0"
   }
 }

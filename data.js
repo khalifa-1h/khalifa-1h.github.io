@@ -16,7 +16,7 @@ const EXPERIENCES = [
   {
     id: 'sharqiya-camp', cat: 'camping', title: 'تخييم رمال الشرقية', en: 'Sharqiya Sands Camp',
     region: 'شمال الشرقية', duration: 'ليلة واحدة', price: 35, rating: 4.9, reviews: 412, seats: 6,
-    img: 'sharqiya', fb: 'hero', gal: ['u-desert-stars', 'hero'], coords: [22.36, 58.78], level: 'سهل', season: 'أكتوبر – أبريل',
+    img: 'sharqiya', fb: 'hero', gal: ['u-desert-stars'], coords: [22.36, 58.78], level: 'سهل', season: 'أكتوبر – أبريل',
     tagline: 'غروب ذهبي فوق الكثبان، ونجوم لا تُحصى.',
     desc: 'تنطلق القافلة بعد العصر من بدية نحو قلب الكثبان. ركوب الجمال وتطعيس خفيف قبل الغروب، ثم عشاء عُماني على الجمر وجلسة سمر حول النار تحت سماء صافية بعيدة عن أضواء المدن.',
     highlights: ['مشاهدة الغروب من أعلى كثيب', 'عشاء شواء عُماني تقليدي', 'جلسة رصد نجوم مع مرشد', 'فطور بدوي وقهوة عُمانية'],
@@ -38,7 +38,7 @@ const EXPERIENCES = [
   {
     id: 'akhdar-camp', cat: 'camping', title: 'مخيم الجبل الأخضر', en: 'Jebel Akhdar Camp',
     region: 'الداخلية', duration: 'ليلة واحدة', price: 40, rating: 4.9, reviews: 198, seats: 8,
-    img: 'u-akhdar-tent', fb: 'misfat', gal: ['u-luxury-camp', 'u-cliff-camp', 'misfat'], coords: [23.07, 57.66], level: 'متوسط', season: 'طوال العام (الورد: مارس – أبريل)',
+    img: 'u-akhdar-tent', fb: 'misfat', gal: ['u-luxury-camp', 'u-cliff-camp'], coords: [23.07, 57.66], level: 'متوسط', season: 'طوال العام (الورد: مارس – أبريل)',
     tagline: 'هواء بارد على ارتفاع 2000 متر، وقرى معلّقة.',
     desc: 'تخييم على هضبة سيق بين أشجار الرمان والجوز. مشي مسائي على حافة الوادي بين قرى العين والشريجة، وعشاء دافئ في ليلة تنخفض فيها الحرارة إلى ما دون 10 درجات شتاءً.',
     highlights: ['مسار القرى المعلّقة', 'مزارع الورد والرمان', 'إطلالة ديانا', 'جلسة نار ليلية'],
@@ -60,7 +60,7 @@ const EXPERIENCES = [
   {
     id: 'musandam-dive', cat: 'diving', title: 'غوص مسندم', en: 'Musandam Fjords Dive',
     region: 'مسندم', duration: 'يوم كامل', price: 60, rating: 4.8, reviews: 221, seats: 3,
-    img: 'musandam', fb: 'daymaniyat', gal: ['u-dive-wall', 'coral'], coords: [26.18, 56.25], level: 'متقدم', season: 'أكتوبر – مايو',
+    img: 'musandam', fb: 'daymaniyat', gal: ['u-dive-wall'], coords: [26.18, 56.25], level: 'متقدم', season: 'أكتوبر – مايو',
     tagline: '"نرويج الشرق": خلجان بين الجبال وبحر غني بالحياة.',
     desc: 'يوم كامل على متن داو تقليدي بين خلجان مسندم. غطستان قرب جزيرة التلغراف وخور الشم مع تيارات خفيفة وحياة بحرية كثيفة، ودلافين ترافق القارب في الطريق.',
     highlights: ['رحلة داو في خور الشم', 'دلافين في الطريق', 'جزيرة التلغراف', 'غداء على متن القارب'],
@@ -71,7 +71,7 @@ const EXPERIENCES = [
   {
     id: 'fahal-snorkel', cat: 'diving', title: 'غطس سطحي في جزيرة الفحل', en: 'Fahal Island Snorkel',
     region: 'مسقط', duration: 'ساعتان', price: 20, rating: 4.7, reviews: 367, seats: 10,
-    img: 'u-dive-coral', fb: 'coral', gal: ['coral', 'daymaniyat'], coords: [23.68, 58.50], level: 'سهل', season: 'طوال العام',
+    img: 'u-dive-coral', fb: 'coral', gal: ['g-fahal'], coords: [23.68, 58.50], level: 'سهل', season: 'طوال العام',
     tagline: 'على بعد 20 دقيقة من مسقط: مرجان وسلاحف وأسماك ملونة.',
     desc: 'رحلة قصيرة مثالية للعائلات والمبتدئين. قارب سريع إلى جزيرة الفحل، وغطس سطحي في مياه صافية فوق الشعاب، مع فرصة لرؤية الدلافين في الطريق.',
     highlights: ['مناسب للعائلات', 'دلافين في الطريق', 'شعاب ضحلة صافية'],
@@ -82,7 +82,7 @@ const EXPERIENCES = [
   {
     id: 'dolphin-cruise', cat: 'cruises', title: 'رحلة بحرية ومشاهدة الدلافين في مسقط', en: 'Muscat Dolphin Watching Cruise',
     region: 'مسقط', duration: '3 ساعات', price: 18, rating: 0, reviews: 0, seats: 20,
-    img: 'cruise-boat', fb: 'cat-cruises', gal: ['cat-cruises', 'musandam'], coords: [23.58, 58.6], level: 'للجميع', season: 'أكتوبر – مايو',
+    img: 'cruise-boat', fb: 'cat-cruises', gal: ['g-dolphins'], coords: [23.58, 58.6], level: 'للجميع', season: 'أكتوبر – مايو',
     tagline: 'صباح على ساحل مسقط بين الجبال والخلجان، تبحث فيه عن أسراب الدلافين.',
     desc: 'رحلة بقارب مريح من مرسى بندر الروضة على امتداد ساحل مسقط الصخري. نبحث عن الدلافين التي تعيش في هذه المياه، ثم نتوقف في خليج هادئ للسباحة قبل العودة مع مشاهد الجبال والقلاع.',
     highlights: ['مشاهدة الدلافين في بيئتها', 'خلجان ساحل مسقط', 'توقف للسباحة', 'مناسبة للعائلات'],
@@ -93,7 +93,7 @@ const EXPERIENCES = [
   {
     id: 'wadi-shab', cat: 'hiking', title: 'وادي شاب', en: 'Wadi Shab Hike & Swim',
     region: 'جنوب الشرقية', duration: '4 ساعات', price: 15, rating: 4.9, reviews: 892, seats: 7,
-    img: 'wadishab', fb: 'banikhalid', gal: ['banikhalid'], coords: [22.84, 59.24], level: 'متوسط', season: 'أكتوبر – أبريل',
+    img: 'wadishab', fb: 'banikhalid', gal: ['g-wadishab'], coords: [22.84, 59.24], level: 'متوسط', season: 'أكتوبر – أبريل',
     tagline: 'مسار بين جدران صخرية تنتهي بكهف وشلال سري.',
     desc: 'عبور قصير بالقارب، ثم مشي بين النخيل والأفلاج وجدران الوادي العالية، يليه سباحة في البرك الفيروزية حتى الكهف الذي يخفي شلالاً في داخله. من أجمل الأودية في الجزيرة العربية.',
     highlights: ['برك فيروزية للسباحة', 'كهف الشلال', 'أفلاج قديمة', 'تصوير احترافي مجاني'],
@@ -104,7 +104,7 @@ const EXPERIENCES = [
   {
     id: 'jebel-shams', cat: 'hiking', title: 'مسار الشرفة في جبل شمس', en: 'Jebel Shams Balcony Walk (W6)',
     region: 'الداخلية', duration: '5 ساعات', price: 18, rating: 4.9, reviews: 455, seats: 9,
-    img: 'u-jebelshams-edge', fb: 'jebelshams', gal: ['jebelshams', 'u-cliff-camp', 'hero'], coords: [23.23, 57.26], level: 'متوسط', season: 'أكتوبر – أبريل',
+    img: 'u-jebelshams-edge', fb: 'jebelshams', gal: ['jebelshams'], coords: [23.23, 57.26], level: 'متوسط', season: 'أكتوبر – أبريل',
     tagline: 'على حافة "الغراند كانيون" العربي، فوق هاوية 1000 متر.',
     desc: 'المسار W6 يبدأ من قرية الخطيم ويسير على حافة وادي غول حتى قرية السب المهجورة المعلّقة في الصخر. إطلالات مذهلة على أعمق وادٍ في عُمان، وعلى أعلى قمة في السلطنة.',
     highlights: ['إطلالة وادي غول', 'قرية السب المهجورة', 'تخطيط آمن للمسار', 'شاي جبلي في النهاية'],
@@ -115,7 +115,7 @@ const EXPERIENCES = [
   {
     id: 'bani-awf', cat: 'hiking', title: 'وادي بني عوف وسنيك كانيون', en: 'Wadi Bani Awf & Snake Canyon',
     region: 'جنوب الباطنة', duration: '6 ساعات', price: 25, rating: 4.8, reviews: 176, seats: 4,
-    img: 'snake', fb: 'hero', gal: ['jebelshams'], coords: [23.22, 57.43], level: 'صعب', season: 'أكتوبر – أبريل',
+    img: 'snake', fb: 'hero', gal: [], coords: [23.22, 57.43], level: 'صعب', season: 'أكتوبر – أبريل',
     tagline: 'قفز وسباحة وتسلّق في أشهر مضائق عُمان.',
     desc: 'مغامرة مضائق حقيقية: طريق جبلي مذهل إلى بلد سيت، ثم عبور مضيق الثعبان بالسباحة والقفز من الصخور والتسلّق الخفيف. للمغامرين ذوي اللياقة الجيدة.',
     highlights: ['مضيق الثعبان', 'قرية بلد سيت', 'قفزات في البرك', 'طريق جبلي بانورامي'],
@@ -126,7 +126,7 @@ const EXPERIENCES = [
   {
     id: 'national-museum', cat: 'museums', title: 'المتحف الوطني', en: 'National Museum of Oman',
     region: 'مسقط', duration: '2 إلى 3 ساعات', price: 3, rating: 4.8, reviews: 1204, seats: 50,
-    img: 'nationalmuseum', fb: 'zubair', gal: ['u-museum-hall', 'zubair'], coords: [23.6143, 58.5925], level: 'للجميع', season: 'طوال العام',
+    img: 'nationalmuseum', fb: 'zubair', gal: ['u-museum-hall'], coords: [23.6143, 58.5925], level: 'للجميع', season: 'طوال العام',
     tagline: 'خمسة آلاف عام من تاريخ عُمان في مكان واحد.',
     desc: 'أكبر متحف في السلطنة، مقابل قصر العلم في مسقط القديمة. 14 قاعة دائمة تروي قصة الأرض والإنسان والبحر في عُمان، من العصر الحجري إلى النهضة الحديثة، مع قاعة سينما ومخطوطات نادرة.',
     highlights: ['قاعة الأرض والإنسان', 'قاعة التاريخ البحري', 'المخطوطات والرسائل', 'دليل صوتي بالعربية'],
@@ -137,7 +137,7 @@ const EXPERIENCES = [
   {
     id: 'bait-zubair', cat: 'museums', title: 'بيت الزبير', en: 'Bait Al Zubair Museum',
     region: 'مسقط', duration: 'ساعتان', price: 3, rating: 4.7, reviews: 643, seats: 40,
-    img: 'u-zubair-gate', fb: 'zubair', gal: ['zubair', 'nationalmuseum'], coords: [23.6155, 58.5905], level: 'للجميع', season: 'طوال العام',
+    img: 'u-zubair-gate', fb: 'zubair', gal: ['zubair'], coords: [23.6155, 58.5905], level: 'للجميع', season: 'طوال العام',
     tagline: 'الخنجر والحلي والأزياء العُمانية في بيت تراثي.',
     desc: 'متحف خاص في بيت عائلي تاريخي يعرض مجموعة نادرة من الخناجر العُمانية والأسلحة التقليدية والحلي الفضية والأزياء، مع حديقة تحاكي القرية العُمانية بأفلاجها وبيوتها.',
     highlights: ['مجموعة الخناجر', 'الحلي الفضية', 'حديقة القرية العُمانية', 'معرض الفن المعاصر'],
@@ -148,7 +148,7 @@ const EXPERIENCES = [
   {
     id: 'across-ages', cat: 'museums', title: 'متحف عُمان عبر الزمان', en: 'Oman Across Ages Museum',
     region: 'الداخلية', duration: 'ساعتان', price: 3, rating: 4.9, reviews: 512, seats: 45,
-    img: 'u-across-ages', fb: 'nizwa', gal: ['nizwa', 'misfat'], coords: [22.82, 57.55], level: 'للجميع', season: 'طوال العام',
+    img: 'u-across-ages', fb: 'nizwa', gal: [], coords: [22.82, 57.55], level: 'للجميع', season: 'طوال العام',
     tagline: 'تجربة تفاعلية مبهرة بتصميم معماري فريد في منح.',
     desc: 'متحف حديث يحكي تاريخ عُمان عبر تجارب تفاعلية وشاشات غامرة وتصميم مستوحى من الجبال العُمانية. يُنصح بدمجه مع زيارة قلعة نزوى وسوقها في نفس اليوم.',
     highlights: ['قاعة التاريخ التفاعلية', 'قاعة النهضة', 'عروض غامرة', 'مناسب للأطفال'],
@@ -170,7 +170,7 @@ const EXPERIENCES = [
   {
     id: 'salalah-festival', cat: 'events', title: 'مهرجان صلالة – موسم الخريف', en: 'Salalah Khareef Festival',
     region: 'ظفار', duration: 'عدة أيام', price: 5, rating: 4.8, reviews: 935, seats: 200,
-    img: 'salalah', fb: 'hero', gal: ['u-fireworks'], coords: [17.03, 54.10], level: 'للجميع', season: 'يوليو – سبتمبر',
+    img: 'salalah', fb: 'hero', gal: ['g-salalah'], coords: [17.03, 54.10], level: 'للجميع', season: 'يوليو – سبتمبر',
     tagline: 'الجبال تكتسي بالأخضر والضباب يعانق الشلالات.',
     desc: 'تذكرة لفعاليات مهرجان الخريف في صلالة: عروض تراثية، أسواق شعبية، فعاليات عائلية وحفلات. أضف إليها جولة إلى وادي دربات وشلالاته ومزارع جوز الهند.',
     highlights: ['عروض الفنون الشعبية', 'السوق التراثي', 'فعاليات الأطفال', 'جولة اختيارية لوادي دربات'],
@@ -203,9 +203,9 @@ const EXPERIENCES = [
 ];
 
 const ROUTES = [
-  { id: 'muscat-culture', title: 'مسقط الثقافي', desc: 'متحفان في قلب العاصمة، ثم أمسية فنية في دار الأوبرا.', days: 'يومان', stops: ['national-museum', 'bait-zubair', 'opera'], img: 'opera' },
-  { id: 'sharqiya-adventure', title: 'مغامرة الشرقية', desc: 'سباحة في وادٍ بين الجبال، ثم السلاحف على الساحل، وليلة في الكثبان.', days: 'يومان', stops: ['wadi-shab', 'jinz-camp', 'sharqiya-camp'], img: 'wadishab' },
-  { id: 'interior-peaks', title: 'قمم الداخلية', desc: 'تاريخ منح، ثم حافة الوادي العظيم، وليلة باردة في الجبل الأخضر.', days: '3 أيام', stops: ['across-ages', 'jebel-shams', 'akhdar-camp'], img: 'jebelshams' },
+  { id: 'muscat-culture', title: 'مسقط الثقافي', desc: 'متحفان في قلب العاصمة، ثم أمسية فنية في دار الأوبرا.', days: 'يومان', stops: ['national-museum', 'bait-zubair', 'opera'], img: 'r-muscat' },
+  { id: 'sharqiya-adventure', title: 'مغامرة الشرقية', desc: 'سباحة في وادٍ بين الجبال، ثم السلاحف على الساحل، وليلة في الكثبان.', days: 'يومان', stops: ['wadi-shab', 'jinz-camp', 'sharqiya-camp'], img: 'r-sharqiya' },
+  { id: 'interior-peaks', title: 'قمم الداخلية', desc: 'تاريخ منح، ثم حافة الوادي العظيم، وليلة باردة في الجبل الأخضر.', days: '3 أيام', stops: ['across-ages', 'jebel-shams', 'akhdar-camp'], img: 'r-akhdar' },
 ];
 
 /* أفضل الأشهر لكل تجربة (1 = يناير) */
@@ -254,25 +254,70 @@ const BADGES = [
 /* ============ إضافات مستوحاة من المنصات العالمية ============ */
 
 /* أيقونات Phosphor لكل نوع خدمة */
-/* صورة حقيقية لكل مسار: صورة المكان نفسه إن وُجدت، وإلا صورة ممثّلة لطبيعته (وادٍ، جبل، ساحل، رمال، قرية) */
-const TRAIL_EXACT = [['وادي شاب', 'wadishab'], ['جبل شمس W4', 'u-jebelshams-edge'], ['جبل شمس', 'hero'], ['وادي نخر', 'jebelshams'],
-  ['مسفاة', 'misfat'], ['بني خالد', 'banikhalid'], ['الثعبان', 'snake'], ['رمال', 'sharqiya'], ['صحراء', 'sharqiya'],
-  ['رأس الجنز', 'jinz'], ['رأس الحد', 'turtle'], ['دربات', 'salalah'], ['مطرح', 'muscatfest'], ['جزيرة', 'daymaniyat']];
-const TRAIL_POOL = {
-  coast: ['jinz', 'turtle'], village: ['misfat', 'nizwa'], wadi: ['cat-hiking', 'banikhalid', 'wadishab'],
-  mountain: ['hero', 'u-jebelshams-edge', 'jebelshams'],
-};
-const trailImg = (n, g) => {
-  const hit = TRAIL_EXACT.find(([k]) => n.includes(k));
-  if (hit) return hit[1];
-  if (g === 'مسندم') return 'musandam';
-  if (g === 'ظفار' && /وادي|عين|حفرة/.test(n)) return 'salalah';
-  const kind = /شاطئ|ساحل|رأس|خور|بر |مدركة|بندر/.test(n) ? 'coast' : /قرية|قرى|تراث|أثري|بلد|بات/.test(n) ? 'village'
-    : /وادي|عين|بركة/.test(n) ? 'wadi' : 'mountain';
-  const pool = TRAIL_POOL[kind];
-  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return pool[h % pool.length];
-};
+/* صورة حقيقية لكل مسار من المكان نفسه (Wikimedia Commons)، ولا تتكرر صورة في التطبيق.
+   المفتاح: اسم المسار، أو "الاسم|المحافظة" إن تكرّر الاسم. المسار بلا صورة حقيقية يظهر ببلاطة نظيفة بدل صورة مكان آخر.
+   تُولَّد من tools/place-photos.js عبر tools/fetch-place-photos.js */
+const TRAIL_PHOTO = {
+  "سداب Trail – سداب": "t-sidab",
+  "ريام – مطرح C38": "t-riyam",
+  "وادي بوشر": "t-bawshar",
+  "القنتب الساحلي": "t-qantab",
+  "بندر الخيران": "t-khayran",
+  "العامرات – يتي": "t-yiti",
+  "فنجاء – السلالم": "t-fanja",
+  "شرفة جبل شمس W6": "t-shams-balcony",
+  "قمة جبل شمس W4": "t-shams-summit",
+  "القرى الثلاث W18b": "t-three-villages",
+  "وادي بني حبيب": "t-bani-habib",
+  "مسفاة العبريين W9": "t-misfat",
+  "جبل الأخضر W27": "t-akhdar",
+  "وادي دم": "t-damm",
+  "وادي تنوف": "t-tanuf",
+  "وادي نخر": "t-nakhar",
+  "بركة الموز": "t-birkat-mouz",
+  "قرية الحمراء": "t-hamra",
+  "قرية وكان W25": "t-wakan",
+  "بلد سيت W8": "t-balad-sayt",
+  "شرف العلمين W10": "t-sharaf-alamayn",
+  "وادي بني عوف": "t-bani-awf",
+  "وادي بني خروس W12": "t-bani-kharus",
+  "وادي الثعبان Snake Canyon": "t-snake",
+  "عين الثوارة": "t-thowarah",
+  "جبل نخل": "t-nakhal",
+  "وادي مستل": "t-mistal",
+  "وادي بني خالد": "t-bani-khalid",
+  "رمال الشرقية": "t-wahiba",
+  "بدية – مسارات الصحراء": "t-bidiyah",
+  "إبراء – المسارات التراثية": "t-ibra",
+  "وادي شاب": "t-shab",
+  "وادي طيوي": "t-tiwi",
+  "وادي بني خالد – طيوي E35": "t-e35",
+  "قلهات الأثرية": "t-qalhat",
+  "رأس الحد": "t-ras-hadd",
+  "رأس الجنز": "t-ras-jinz",
+  "مسارات جزيرة مصيرة": "t-masirah",
+  "وادي دربات": "t-darbat",
+  "جبل سمحان": "t-samhan",
+  "وادي حنة – أشجار الباوباب": "t-hinna",
+  "وادي شويمية": "t-shuwaymiyah",
+  "عين أثوم": "t-athum",
+  "عين رزات": "t-razat",
+  "مسارات مرباط الجبلية": "t-mirbat",
+  "مسارات طاقة الساحلية": "t-taqah",
+  "مسارات شاطئ المغسيل": "t-mughsail",
+  "خور نجد": "t-khor-najd",
+  "جبل حارم": "t-harim",
+  "وادي بيح": "t-bih",
+  "رؤوس الجبال": "t-ruus-jibal",
+  "مسارات بخا الجبلية": "t-bukha",
+  "مسارات دبا الساحلية": "t-dibba",
+  "جبل مشط": "t-misht",
+  "مسارات عبري الجبلية": "t-ibri",
+  "مسارات بات الأثرية": "t-bat",
+  "رأس مدركة": "t-madrakah",
+  "شاطئ الدقم": "t-duqm-beach"
+ };
+const trailImg = (n, g) => TRAIL_PHOTO[n + '|' + g] || TRAIL_PHOTO[n] || null;
 
 const CAT_ICON = { all: 'compass', camping: 'tent', diving: 'person-simple-swim', cruises: 'sailboat', hiking: 'person-simple-hike', museums: 'bank', events: 'ticket' };
 const CAT_WM = {}; // لم تعد مستخدمة: الأقسام بصور حقيقية

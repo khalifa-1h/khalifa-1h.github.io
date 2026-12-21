@@ -235,8 +235,7 @@
      البطل والبحث
      ========================================================= */
   const HERO = [
-    { k: 'hero', c: 'هضبة جبل شمس — الداخلية' }, { k: 'u-jebelshams-edge', c: 'حافة الوادي العظيم — جبل شمس' }, { k: 'wadishab', c: 'وادي شاب — جنوب الشرقية' },
-    { k: 'salalah', c: 'وادي دربات — ظفار' }, { k: 'sharqiya', c: 'رمال الشرقية' }, { k: 'u-desert-stars', c: 'ليلة تحت النجوم — رمال الشرقية' }, { k: 'daymaniyat', c: 'جزر الديمانيات' },
+    { k: 'hero', c: 'هضبة جبل شمس — الداخلية' }, { k: 'h-wahiba', c: 'رمال الشرقية' }, { k: 'h-sur', c: 'صناعة السفن التقليدية — صور' }, { k: 'h-musandam', c: 'خلجان مسندم' }, { k: 'banikhalid', c: 'وادي بني خالد — شمال الشرقية' }, { k: 'misfat', c: 'مسفاة العبريين — الداخلية' }, { k: 'nizwa', c: 'قلعة نزوى — الداخلية' },
   ];
   function initHero() {
     $('#heroSlides').innerHTML = HERO.map(h => `<div style="background-image:url('${src(h.k)}')"></div>`).join('');
@@ -273,7 +272,7 @@
     let h = '';
     if (exps.length) h += `<div class="s-head">تجارب</div>` + exps.map(e => `<button type="button" data-open="${e.id}"><span class="s-ico">${img(e.img, e.fb, '')}</span><span><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small></span></button>`).join('');
     if (regions.length) h += `<div class="s-head">محافظات</div>` + regions.map(r => `<button type="button" data-region="${esc(r)}"><span class="s-ico">${ic('map-pin', 'ph-duotone')}</span><span><b>${esc(r)}</b><small>كل التجارب في ${esc(r)}</small></span></button>`).join('');
-    if (trails.length) h += `<div class="s-head">مسارات هايكنج</div>` + trails.map(([n, g]) => `<button type="button" data-trail="${esc(n)}"><span class="s-ico"><img src="${src(trailImg(n, g), true)}" alt="" loading="lazy"></span><span><b>${esc(n)}</b><small>${esc(g)}</small></span></button>`).join('');
+    if (trails.length) h += `<div class="s-head">مسارات هايكنج</div>` + trails.map(([n, g]) => `<button type="button" data-trail="${esc(n)}"><span class="s-ico">${trailImg(n, g) ? `<img src="${src(trailImg(n, g), true)}" alt="" loading="lazy">` : ic('path')}</span><span><b>${esc(n)}</b><small>${esc(g)}</small></span></button>`).join('');
     box.innerHTML = h || `<div class="s-head">لا نتائج لـ "${esc(q)}"</div>`;
     box.classList.add('open'); sugIdx = -1;
   }
@@ -422,11 +421,12 @@
   /* =========================================================
      سكك: شوهدت مؤخراً + الموسم
      ========================================================= */
-  const mini = (e, i, tag = '') => `<div class="mini" data-open="${e.id}" style="animation-delay:${i * 50}ms">${img(e.img, e.fb, e.title)}${wm(CAT_WM[e.cat])}${tag}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · من ${omr(unit(e))}</small></div></div>`;
+  // n: أي صورة من معرض التجربة تُعرض (حتى لا تتكرر صورة الشبكة في الشرائط)، بدونه الصورة الرئيسية؛ وإن لم توجد فبطاقة نظيفة
+  const mini = (e, i, tag = '', n) => { const p = n == null ? e.img : (e.gal || []).filter(g => !String(g).startsWith('data:'))[n]; return `<div class="mini${p ? '' : ' mini-none'}" data-open="${e.id}" style="animation-delay:${i * 50}ms">${p ? img(p, e.fb, e.title) : `<span class="mini-mark">${ic(CAT_ICON[e.cat] || 'compass')}</span>`}${wm(CAT_WM[e.cat])}${tag}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · من ${omr(unit(e))}</small></div></div>`; };
   function renderRecent() {
     const list = state.recent.map(byId).filter(Boolean);
     $('#recentSec').hidden = !list.length;
-    $('#recentRail').innerHTML = list.map((e, i) => mini(e, i)).join('');
+    $('#recentRail').innerHTML = list.map((e, i) => mini(e, i, '', -1)).join('');
   }
   function renderSeason() {
     const nowM = new Date().getMonth() + 1;
@@ -435,7 +435,7 @@
     const all12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     const list = EXPERIENCES.filter(e => (SEASONS[e.id] || all12).includes(ui.month))
       .sort((a, b) => (SEASONS[a.id] || all12).length - (SEASONS[b.id] || all12).length || b.rating - a.rating).slice(0, 10);
-    $('#seasonRow').innerHTML = list.map((e, i) => mini(e, i, (SEASONS[e.id] || all12).length <= 7 ? `<span class="tagx">${ic('sun', 'ph-fill')} موسمه الآن</span>` : '')).join('');
+    $('#seasonRow').innerHTML = list.map((e, i) => mini(e, i, (SEASONS[e.id] || all12).length <= 7 ? `<span class="tagx">${ic('sun', 'ph-fill')} موسمه الآن</span>` : '', -1)).join('');
   }
 
   /* =========================================================
@@ -475,7 +475,7 @@
     const rows = (ui.gov === 'الكل' ? govs : [ui.gov]).flatMap(g => rowsOf(g).map(r => [...r, g]));
     $('#trailsWrap').innerHTML = rows.length ? rows.map(([n, km, d, g], i) => `
       <div class="trail" style="animation-delay:${Math.min(i, 12) * 25}ms">${wm(diffIco(d))}
-        <img class="t-ph" src="${src(trailImg(n, g), true)}" alt="" loading="lazy" decoding="async">
+        ${trailImg(n, g) ? `<img class="t-ph" src="${src(trailImg(n, g), true)}" alt="${esc(n)}" loading="lazy" decoding="async">` : `<span class="t-ph t-none ${diffCls(d)}" aria-hidden="true">${esc(g.replace(/^ال/, '').charAt(0))}</span>`}
         <b>${esc(n)}</b>
         <button class="btn btn-outline btn-sm guide-btn" data-guide="${esc(n)}">${ic('user-circle-check')} مرشد</button>
         <div class="t-meta"><span>${ic('map-pin')} ${g}</span><span>${ic('ruler')} ${km}</span><span class="diff ${diffCls(d)}">${d}</span></div>
@@ -1060,7 +1060,7 @@
     }
     $('#sheetCard').innerHTML = `${top(login ? 'تسجيل الدخول' : 'إنشاء حساب')}
       <div class="auth">
-        <aside class="auth-art">${img('u-desert-stars', 'sharqiya', '', '', '(max-width: 860px) 100vw, 50vw')}
+        <aside class="auth-art">${img('a-night', 'hero', '', '', '(max-width: 860px) 100vw, 50vw')}
           <div class="auth-art-in">${LOGO('xl')}<h2>MAZAR OMAN</h2><p>حسابك بوابتك لكل مغامرات السلطنة.</p>
             <ul>${perks.map(([i, t]) => `<li>${ic(i, 'ph-duotone')}<span>${t}</span></li>`).join('')}</ul></div>
         </aside>
