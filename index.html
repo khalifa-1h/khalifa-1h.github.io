@@ -52,6 +52,18 @@
       #terrainSurface { height: clamp(365px, 57vh, 530px); }
     }
   </style>
+  <style>
+    #searchDateButton { display:block; width:100%; padding:.15rem 0 0; border:0; text-align:start; background:transparent; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+    #searchCalendar { width:min(360px,calc(100% - 2rem)); padding:1rem; border:1px solid var(--line,#cedbdd); border-radius:18px; background:var(--card,#fff); color:var(--head,#12343c); }
+    #searchCalendar::backdrop { background:#04191eb0; }
+    .search-calendar-head,.search-calendar-actions { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+    .search-calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin-block:.6rem; text-align:center; }
+    .search-calendar-days span { font-size:.7rem; }
+    #searchCalendar button { border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; min-height:38px; padding:.25rem; cursor:pointer; }
+    #searchCalendar button:disabled { opacity:.4; cursor:default; }
+    #searchCalendar button[aria-pressed="true"] { background:#164c58; color:white; }
+    #searchCalendar button:focus-visible,#searchDateButton:focus-visible { outline:2px solid #b58b39; outline-offset:2px; }
+  </style>
 </head>
 <body>
 
@@ -134,7 +146,8 @@
           </label>
           <label class="field">
             <span><i class="ph-light ph-calendar-blank"></i> متى؟</span>
-            <input type="date" id="sDate">
+            <input type="date" id="sDate" hidden>
+            <button type="button" id="searchDateButton" aria-haspopup="dialog" aria-controls="searchCalendar"><bdi id="searchDateText"></bdi></button>
           </label>
           <div class="field">
             <span><i class="ph-light ph-users"></i> الضيوف</span>
@@ -372,5 +385,103 @@
   <script src="data.js?v=14"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="app.js?v=26"></script>
+  <dialog id="searchCalendar" aria-labelledby="searchCalendarTitle">
+    <div class="search-calendar-head">
+      <button type="button" data-month="-1"></button>
+      <strong id="searchCalendarTitle" aria-live="polite"></strong>
+      <button type="button" data-month="1"></button>
+    </div>
+    <div class="search-calendar-days" id="searchCalendarDays"></div>
+    <div class="search-calendar-actions">
+      <button type="button" data-clear-date></button>
+      <button type="button" data-close-date></button>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const input = document.querySelector('#sDate');
+      const button = document.querySelector('#searchDateButton');
+      const label = document.querySelector('#searchDateText');
+      const dialog = document.querySelector('#searchCalendar');
+      const days = document.querySelector('#searchCalendarDays');
+      const english = document.documentElement.lang === 'en';
+      const locale = english ? 'en-GB' : 'ar-OM';
+      const format = options => new Intl.DateTimeFormat(locale, {calendar:'gregory', ...options});
+      const full = format({day:'numeric',month:'long',year:'numeric'});
+      const monthName = format({month:'long',year:'numeric'});
+      const weekday = format({weekday:'short'});
+      const digits = new Intl.NumberFormat(locale);
+      const parseDay = iso => new Date(iso + 'T12:00:00');
+      const dayKey = date => [date.getFullYear(), date.getMonth()+1, date.getDate()].map(value => String(value).padStart(2,'0')).join('-');
+      const previous = dialog.querySelector('[data-month="-1"]');
+      const next = dialog.querySelector('[data-month="1"]');
+      const clear = dialog.querySelector('[data-clear-date]');
+      const close = dialog.querySelector('[data-close-date]');
+      let month;
+      previous.textContent = english ? '‹' : '›';
+      next.textContent = english ? '›' : '‹';
+      previous.setAttribute('aria-label', english ? 'Previous month' : 'الشهر السابق');
+      next.setAttribute('aria-label', english ? 'Next month' : 'الشهر التالي');
+      clear.textContent = english ? 'Clear date' : 'مسح التاريخ';
+      close.textContent = english ? 'Close' : 'إغلاق';
+
+      function syncLabel() {
+        label.textContent = input.value ? full.format(parseDay(input.value)) : english ? 'Choose a date' : 'اختر التاريخ';
+      }
+
+      function renderMonth() {
+        dialog.querySelector('#searchCalendarTitle').textContent = monthName.format(month);
+        previous.disabled = dayKey(month) <= input.min.slice(0,7) + '-01';
+        days.replaceChildren();
+        const firstWeekday = english ? 1 : 6;
+        for (let i=0; i<7; i++) {
+          const cell = document.createElement('span');
+          cell.textContent = weekday.format(new Date(2024,0,7+((firstWeekday+i)%7),12));
+          days.append(cell);
+        }
+        for (let i=0; i<(month.getDay()+7-firstWeekday)%7; i++) days.append(document.createElement('span'));
+        const count = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+        for (let day=1; day<=count; day++) {
+          const date = new Date(month.getFullYear(),month.getMonth(),day,12);
+          const key = dayKey(date);
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.textContent = digits.format(day);
+          option.dataset.day = key;
+          option.disabled = key < input.min;
+          option.setAttribute('aria-label',full.format(date));
+          option.setAttribute('aria-pressed',String(key === input.value));
+          days.append(option);
+        }
+      }
+
+      button.addEventListener('click', () => {
+        const date = input.value ? parseDay(input.value) : parseDay(input.min || dayKey(new Date()));
+        month = new Date(date.getFullYear(),date.getMonth(),1,12);
+        renderMonth();
+        dialog.showModal();
+        (days.querySelector('[aria-pressed="true"]:enabled') || days.querySelector('button:enabled') || close).focus();
+      });
+      dialog.addEventListener('click', event => {
+        const target = event.target.closest('button');
+        if (!target) return;
+        if (target.dataset.month) {
+          month.setMonth(month.getMonth()+Number(target.dataset.month));
+          renderMonth();
+          if (target.disabled) next.focus();
+          return;
+        }
+        if (target.dataset.day || target === clear) {
+          input.value = target.dataset.day || '';
+          syncLabel();
+        }
+        dialog.close();
+      });
+      document.addEventListener('click', event => {
+        if (event.target.closest('[data-clear]')) queueMicrotask(syncLabel);
+      });
+      syncLabel();
+    })();
+  </script>
 </body>
 </html>
