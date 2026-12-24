@@ -445,7 +445,7 @@
 
   function setView(v) {
     ui.view = v;
-    $('[data-view]').forEach(b => {
+    $$('[data-view]').forEach(b => {
       const active = b.dataset.view === v;
       b.classList.toggle('on', active);
       b.setAttribute('aria-pressed', String(active));
