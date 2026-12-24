@@ -30,6 +30,28 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="stylesheet" href="theme.css?v=3">
   <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    #experiences .filterbar { justify-content: flex-end; }
+    #experiences .filter-actions { margin: 0; }
+    #mapCanvas { isolation: isolate; }
+    #mapCanvas::before { content: none; }
+    #terrainSurface { height: clamp(420px, 64vh, 680px); background: #c9e3e9; }
+    #mapCanvas svg { position: static; width: auto; height: auto; }
+    #mapCanvas .leaflet-control-layers { color: #122e35; font: 600 14px/1.5 system-ui, sans-serif; }
+    #mapCanvas .leaflet-control-layers label span { direction: rtl; }
+    .terrain-price { display: grid; place-items: center; background: #fff; color: #12343c; border: 1px solid #215b67; border-radius: 999px; box-shadow: 0 2px 8px #12343c50; font: 700 12px/1 system-ui, sans-serif; }
+    .terrain-price:focus-visible, .mrow:focus-visible { outline: 3px solid #bc8a37; outline-offset: 2px; }
+    .terrain-detail { direction: rtl; border: 0; border-radius: 9px; padding: .5rem; background: #164c58; color: #fff; cursor: pointer; }
+    .terrain-status { position: absolute; z-index: 500; inset-inline: 12px; bottom: 18px; margin: 0; padding: .6rem; border-radius: .6rem; color: #12343c; background: white; }
+    .terrain-status a { text-decoration: underline; }
+    .terrain-unavailable { padding: 2rem; color: white; }
+    #mapSide .mrow { text-align: start; font: inherit; }
+    @media (max-width: 760px) {
+      #experiences .filter-actions { width: 100%; }
+      #terrainSurface { height: clamp(365px, 57vh, 530px); }
+    }
+  </style>
 </head>
 <body>
 
@@ -177,15 +199,14 @@
         <p class="sub" id="resultNote"></p>
       </div>
       <div class="head-tools">
-        <div class="seg" role="tablist" aria-label="طريقة العرض">
-          <button class="on" data-view="grid"><i class="ph-light ph-squares-four"></i> شبكة</button>
-          <button data-view="map"><i class="ph-light ph-map-trifold"></i> خريطة</button>
+        <div class="seg" role="group" aria-label="طريقة العرض">
+          <button class="on" aria-pressed="true" data-view="grid"><i class="ph-light ph-squares-four"></i> شبكة</button>
+          <button aria-pressed="false" data-view="map"><i class="ph-light ph-map-trifold"></i> خريطة</button>
         </div>
       </div>
     </div>
 
     <div class="filterbar" id="filterbar">
-      <div class="chips" id="chips"></div>
       <div class="filter-actions">
         <button class="btn btn-outline" id="filterBtn"><i class="ph-light ph-sliders-horizontal"></i> الفلاتر <span class="badge-count static" id="filterCount" hidden>0</span></button>
         <label class="sort"><i class="ph-light ph-arrows-down-up"></i>
@@ -349,6 +370,7 @@
   <script src="appcheck.js?v=1"></script>
   <script src="credits.js?v=9"></script>
   <script src="data.js?v=14"></script>
-  <script src="app.js?v=24"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
