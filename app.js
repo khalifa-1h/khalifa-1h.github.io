@@ -113,7 +113,7 @@
     const before = sig();
     setPartners(docs);
     applyRevs();
-    if (sig() !== before) { renderServices(); renderChips(); refresh(); }
+    if (sig() !== before) { renderServices(); syncHomeCategories(); refresh(); }
   }
   /* الصور الإضافية لا تُحمَّل مع القائمة؛ نجلبها عند فتح التجربة */
   async function loadGal(e) {
@@ -293,10 +293,6 @@
   }
 
   function renderChips() {
-    $('#chips').innerHTML = CATEGORIES.map(c => {
-      const n = c.id === 'all' ? EXPERIENCES.length : EXPERIENCES.filter(e => e.cat === c.id).length;
-      return `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${thumb(CAT_IMG[c.id])}<span>${c.name}</span> <span class="n">${n}</span></button>`;
-    }).join('');
     $$('.svc-tab').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
     $$('.svc').forEach(b => b.classList.toggle('on', b.dataset.svc === ui.cat));
   }
@@ -375,7 +371,7 @@
     const bits = [`${list.length} تجربة`];
     if (ui.q) bits.push(`تطابق "${esc(ui.q)}"`);
     if (ui.date) bits.push(`متاحة ${nice(ui.date, { day: 'numeric', month: 'long' })} لـ ${ui.guests} أشخاص`);
-    $('#resultNote').innerHTML = bits.join(' · ') + (ui.q || ui.date || fCount() ? ` · <button class="linkbtn" data-clear>مسح الفلاتر</button>` : '');
+    $('#resultNote').innerHTML = bits.join(' · ') + (ui.cat !== 'all' || ui.q || ui.date || fCount() ? ` · <button class="linkbtn" data-clear>مسح الفلاتر</button>` : '');
     $('#expTitle').textContent = ui.cat === 'all' ? 'اختر مغامرتك القادمة' : `تجارب ${catName(ui.cat)} في عُمان`;
     const n = fCount(); $('#filterCount').hidden = !n; $('#filterCount').textContent = n;
     if (ui.view === 'map') renderMap(list);
@@ -392,27 +388,68 @@
     <ellipse class="land" cx="${P(58.8, 20.45)[0]}" cy="${P(58.8, 20.45)[1]}" rx="1.4" ry="3.4" transform="rotate(20 ${P(58.8, 20.45).join(' ')})"/>
     ${CITIES.map(([n, lo, la]) => { const [x, y] = P(lo, la); return `<circle class="city-dot" cx="${x}" cy="${y}" r=".45"/><text class="city" x="${x}" y="${(+y + 2.4).toFixed(2)}" text-anchor="middle">${n}</text>`; }).join('')}`;
 
+  const omanBounds = [[16.55, 51.75], [26.45, 60.05]];
+  const mapService = 'https://services.arcgisonline.com/ArcGIS/rest/services/';
+  let terrainMap, mapMarkers, mapPointsKey;
+
+  function initTerrainMap(canvas) {
+    canvas.innerHTML = '<div id="terrainSurface" dir="ltr" aria-label="خريطة تضاريس عُمان"></div><p class="terrain-status" role="status" hidden>تعذّر تحميل طبقة الخريطة. جرّب الطبقة الأخرى أو افتح خريطة عُمان. <a href="https://www.openstreetmap.org/#map=6/21.3/56.5" target="_blank" rel="noopener noreferrer">فتح الخريطة ↗</a></p>';
+    terrainMap = L.map('terrainSurface', { scrollWheelZoom: false, minZoom: 4 });
+    const layers = {};
+    for (const [label, service, credit] of [
+      ['التضاريس', 'World_Topo_Map', 'Esri, HERE, Garmin, USGS'],
+      ['الأقمار الصناعية', 'World_Imagery', 'Esri, Vantor, Earthstar Geographics, GIS User Community']
+    ]) {
+      layers[label] = L.tileLayer(mapService + service + '/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 19, attribution: credit })
+        .on('tileerror', () => { canvas.querySelector('.terrain-status').hidden = false; })
+        .on('tileload', () => { canvas.querySelector('.terrain-status').hidden = true; });
+    }
+    layers['التضاريس'].addTo(terrainMap);
+    L.control.layers(layers, null, {collapsed: false, position: 'topright'}).addTo(terrainMap);
+    mapMarkers = L.layerGroup().addTo(terrainMap);
+  }
+
   function renderMap(list) {
-    const placed = [];
-    const pins = list.map(e => {
-      let [x, y] = P(e.coords[1], e.coords[0]).map(Number);
-      while (placed.some(([a, b]) => Math.abs(a - x) < 9.5 && Math.abs(b - y) < 3.8)) y += 4;
-      placed.push([x, y]);
-      const label = omr(unit(e));
-      const w = 2 + label.length * .82;
-      return `<g class="pin ${ui.mapSel === e.id ? 'on' : ''}" data-pin="${e.id}" tabindex="0" role="button" aria-label="${esc(e.title)}">
-        <rect x="${(x - w / 2).toFixed(2)}" y="${(y - 1.8).toFixed(2)}" width="${w.toFixed(2)}" height="3.6" rx="1.8"/>
-        <text x="${x}" y="${(y + .5).toFixed(2)}" text-anchor="middle">${label}</text></g>`;
-    }).join('');
-    $('#mapCanvas').innerHTML = `<svg viewBox="-4 -2 92 108" preserveAspectRatio="xMidYMid meet" role="img" aria-label="خريطة التجارب في سلطنة عُمان">${mapBase()}${pins}</svg>
-      <div class="map-legend">${ic('cursor-click')} اضغط على السعر لعرض التجربة</div>`;
-    $('#mapSide').innerHTML = list.map(e => `<div class="mrow ${ui.mapSel === e.id ? 'on' : ''}" data-mrow="${e.id}">${img(e.img, e.fb, e.title)}<div><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${rate(e)} · ${e.duration}</small><span class="price">${omr(unit(e))}</span></div></div>`).join('')
+    const canvas = $('#mapCanvas');
+    const places = list.filter(e => Array.isArray(e.coords) && e.coords.length === 2 && e.coords.every(Number.isFinite));
+    $('#mapSide').innerHTML = list.map(e => `<button type="button" class="mrow ${ui.mapSel === e.id ? 'on' : ''}" data-mrow="${esc(e.id)}">${img(e.img, e.fb, e.title)}<span><b>${esc(e.title)}</b><small>${catName(e.cat)} · ${e.region}</small><small>${rate(e)} · ${e.duration}</small><span class="price">${omr(unit(e))}</span></span></button>`).join('')
       || '<div class="empty">لا توجد تجارب.</div>';
+
+    if (!window.L) {
+      canvas.innerHTML = '<div class="terrain-unavailable"><p>خريطة التضاريس غير متاحة حاليًا.</p><a class="btn btn-outline" href="https://www.openstreetmap.org/#map=6/21.3/56.5" target="_blank" rel="noopener noreferrer">فتح خريطة عُمان ↗</a></div>';
+      return;
+    }
+    if (!terrainMap) initTerrainMap(canvas);
+    terrainMap.invalidateSize({pan: false});
+    const key = JSON.stringify(places.map(e => [e.id, e.coords]));
+    if (key !== mapPointsKey) {
+      terrainMap.fitBounds(places.length ? places.map(e => e.coords) : omanBounds, { padding: [35, 35], maxZoom: 11 });
+      mapPointsKey = key;
+    }
+    mapMarkers.clearLayers();
+    for (const e of places) {
+      const popup = document.createElement('button');
+      popup.type = 'button';
+      popup.className = 'terrain-detail';
+      popup.textContent = e.title + ' · ' + omr(unit(e));
+      popup.addEventListener('click', () => openDetail(e.id));
+      L.marker(e.coords, {
+        title: e.title,
+        icon: L.divIcon({className: 'terrain-price', html: esc(omr(unit(e))), iconSize: [88,34], iconAnchor: [44,34], popupAnchor: [0,-34]})
+      }).addTo(mapMarkers).bindPopup(popup).on('popupopen', () => {
+        ui.mapSel = e.id;
+        $$('[data-mrow]').forEach(row => row.classList.toggle('on', row.dataset.mrow === e.id));
+      });
+    }
   }
 
   function setView(v) {
     ui.view = v;
-    $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $('[data-view]').forEach(b => {
+      const active = b.dataset.view === v;
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
     $('#grid').hidden = v !== 'grid';
     $('#mapView').hidden = v !== 'map';
     renderGrid();
@@ -1789,8 +1826,6 @@
       }
       const svc = t.closest('[data-svc]');
       if (svc) { ui.cat = svc.dataset.svc; renderChips(); renderGrid(); if (svc.classList.contains('svc')) goExp(); return; }
-      const chip = t.closest('[data-cat]');
-      if (chip) { ui.cat = chip.dataset.cat; renderChips(); renderGrid(); return; }
       const sg = t.closest('[data-sg]');
       if (sg) { ui.guests = Math.max(1, Math.min(12, ui.guests + +sg.dataset.sg)); $('#sGuests').textContent = ui.guests; return; }
       const reg = t.closest('[data-region]');
@@ -1805,8 +1840,6 @@
       const v = t.closest('[data-view]');
       if (v) { setView(v.dataset.view); return; }
       if (t.closest('[data-tab="map"]')) { ev.preventDefault(); setView('map'); goExp(); return; }
-      const pin = t.closest('[data-pin]');
-      if (pin) { ui.mapSel = pin.dataset.pin; renderMap(filtered()); $(`[data-mrow="${ui.mapSel}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); return; }
       const mrow = t.closest('[data-mrow]');
       if (mrow) { openDetail(mrow.dataset.mrow); return; }
       const cardEl = t.closest('.card[data-id]');
@@ -1906,7 +1939,7 @@
       const ot = ev.target.closest?.('[data-otp]');
       if (ot && ev.key === 'Backspace' && !ot.value) $$('[data-otp]')[+ot.dataset.otp - 1]?.focus();
       if (ev.key === 'Escape') { $('#suggest').classList.remove('open'); if (views.length) uiBack(); }
-      if (ev.key === 'Enter' && ev.target.matches('.card[data-id], [data-pin]')) openDetail(ev.target.dataset.id || ev.target.dataset.pin);
+      if (ev.key === 'Enter' && ev.target.matches('.card[data-id]')) openDetail(ev.target.dataset.id);
     });
   }
 
